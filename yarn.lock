@@ -2679,7 +2679,6 @@ __metadata:
     next: "npm:^16.5.1"
     next-auth: "npm:^5.0.0-beta.32"
     nodemailer: "npm:^10.6.6"
-    openai: "npm:^7.74.0"
     react: "npm:^19.3.1"
     react-bootstrap: "npm:^2.10.10"
     react-dom: "npm:^19.3.1"
@@ -4552,36 +4551,6 @@ __metadata:
   version: 3.0.0
   resolution: "obug@npm:3.0.0"
   checksum: 10c0/985625b70ea05a39956da94f406040a0c7d27b1699a14af87b1ea75cba915b5957b75c4acdaccaefa2a86eaf40fc968bc00f6c28755a91496fc91a92b1513b38
-  languageName: node
-  linkType: hard
-
-"openai@npm:^7.74.0":
-  version: 7.74.0
-  resolution: "openai@npm:7.74.0"
-  peerDependencies:
-    "@aws-sdk/credential-provider-node": ">=3.972.0 <4"
-    "@smithy/hash-node": ">=4.3.0 <5"
-    "@smithy/signature-v4": ">=5.4.0 <6"
-    google-auth-library: ">=9.15.1 <12"
-    undici: ">=5 <9"
-    ws: ^8.21.0
-    zod: ^3.25 || ^4.0
-  peerDependenciesMeta:
-    "@aws-sdk/credential-provider-node":
-      optional: true
-    "@smithy/hash-node":
-      optional: true
-    "@smithy/signature-v4":
-      optional: true
-    google-auth-library:
-      optional: true
-    undici:
-      optional: true
-    ws:
-      optional: true
-    zod:
-      optional: true
-  checksum: 10c0/18318a6c87ed8803f72dddc05bd098410f5b62c43895e260e59c93075fd0629b361d16cc53d575c425d5e608f18a8cae2a87837d1f464408da8e4d84befd785e
   languageName: node
   linkType: hard
 
