@@ -10,7 +10,7 @@ const protectedPaths = [
    "/definitions"
 ]
 
-export default auth(req => {
+export const proxy = auth(req => {
    const { pathname: currPath } = req.nextUrl;
 
    if (currPath.startsWith("/auth") && req.auth) {

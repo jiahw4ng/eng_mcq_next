@@ -62,7 +62,7 @@ const PageNums = memo(function PageNums({
          // if all correct: lightgreen
          // if some correct: yellow
          // if none correct: orangered
-         let bgColour = '';
+         let bgColour: string;
          if (clozeTestStates.some(thisClozeState => thisClozeState.status === "not done")) {
             bgColour = 'lightgray';
          } else if (clozeTestStates.some(thisClozeState => thisClozeState.status === "done")) {

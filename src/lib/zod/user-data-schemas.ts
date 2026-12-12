@@ -66,15 +66,3 @@ export const UserInviteSchema = z.object({
    token: z.string().nonempty(),
    dateCreated: z.string().nonempty(),
 }).strict()
-
-export const AIDefinitionSchema = z.object({
-   wordToDefine: z.string(),
-   definitions: z.array(
-      z.object({
-         type: z.string(),
-         def: z.string(),
-         sentence: z.string(),
-      })
-   ),
-   errorIfAny: z.string().nullable(),
-});
