@@ -4,7 +4,7 @@ English MCQ, cloze and mock-test practice app built with [Next.js](https://nextj
 
 ## Requirements
 
-- Node.js 20.9 or newer (Node 24 LTS recommended)
+- Node.js 24 (matches `engines` in package.json and the Vercel project setting)
 - Yarn 4, via Corepack: `corepack enable`
 - A `.env.local` with `MONGODB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_BASE_URL` and `NOREPLY_EMAIL_PASSWORD`
 
