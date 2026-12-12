@@ -1,22 +1,19 @@
-import { defineConfig } from "eslint/config";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { defineConfig, globalIgnores } from "eslint/config";
 import js from "@eslint/js";
-import { FlatCompat } from "@eslint/eslintrc";
+import nextVitals from "eslint-config-next/core-web-vitals";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const compat = new FlatCompat({
-    baseDirectory: __dirname,
-    recommendedConfig: js.configs.recommended,
-    allConfig: js.configs.all
-});
-
-export default defineConfig([{
-    extends: compat.extends("next", "next/core-web-vitals", "eslint:recommended"),
-
-    rules: {
-        "react/no-unescaped-entities": "warn",
-        "no-unused-vars": "off"
-    },
-}]);
+export default defineConfig([
+   ...nextVitals,
+   js.configs.recommended,
+   {
+      rules: {
+         "react/no-unescaped-entities": "warn",
+         "no-unused-vars": "off",
+         // TypeScript already reports real redeclarations; the core rule misfires on overloads
+         "no-redeclare": "off",
+         // new React Compiler-oriented rule in eslint-plugin-react-hooks v7; surfaced, not blocking
+         "react-hooks/set-state-in-effect": "warn",
+      },
+   },
+   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
+]);

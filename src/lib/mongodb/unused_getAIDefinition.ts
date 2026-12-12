@@ -3,12 +3,12 @@
 import { AIDefinitionSchema } from "@/lib/zod/user-data-schemas";
 import { AIDefinition } from "@/definitions";
 import OpenAI from "openai";
-import { zodResponseFormat } from "openai/helpers/zod.mjs";
+import { zodResponseFormat } from "openai/helpers/zod";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 export default async function getAIDefinition(wordToDefine: string): Promise<AIDefinition> {
-   const res = await openai.beta.chat.completions.parse(
+   const res = await openai.chat.completions.parse(
       {
          model: "gpt-4o-mini",
          messages: [

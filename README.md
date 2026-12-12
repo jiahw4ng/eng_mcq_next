@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Sunbird English
 
-## Getting Started
+English MCQ, cloze and mock-test practice app built with [Next.js](https://nextjs.org) (App Router), Auth.js (next-auth v5), MongoDB and React Bootstrap.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20.9 or newer (Node 24 LTS recommended)
+- Yarn 4, via Corepack: `corepack enable`
+- A `.env.local` with `MONGODB_URI`, `AUTH_SECRET`, `NEXT_PUBLIC_BASE_URL` and `NOREPLY_EMAIL_PASSWORD`
+
+## Scripts
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+yarn install      # install dependencies
+yarn dev          # start the dev server (Turbopack) on http://localhost:3000
+yarn build        # production build
+yarn start        # serve the production build
+yarn lint         # ESLint (flat config, eslint.config.mjs)
+yarn typecheck    # generate Next.js route types, then run tsc
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`next build` no longer runs ESLint, so run `yarn lint` separately.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Project layout
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- `src/app`: routes (App Router)
+- `src/components`: UI components
+- `src/lib`: server actions (MongoDB), email, zod schemas, auth helpers
+- `src/proxy.ts`: route protection (formerly `middleware.ts`)
+- `src/auth.ts`: Auth.js configuration (credentials provider, JWT sessions)
