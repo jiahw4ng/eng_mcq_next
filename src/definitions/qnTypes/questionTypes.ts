@@ -14,7 +14,8 @@ export type Question = {
    options: string[] | null,
    correctAns: string,
    rootWord: string | null,
-   type: string,
+   // a label shown with the explanation, eg. "phrasal verb"
+   typeOfWordTested: string,
    def: string | null
 };
 

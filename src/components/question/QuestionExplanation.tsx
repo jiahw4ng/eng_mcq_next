@@ -5,7 +5,7 @@ import type { Question } from "@/definitions";
 const BLANK_REGEX = /_+/g;
 
 export default function QuestionExplanation({ question, num }: { question: Question; num?: number }) {
-   const { type, def } = question;
+   const { typeOfWordTested, def } = question;
    const exampleSentence = getExampleSentence(question);
 
    return (
@@ -14,7 +14,7 @@ export default function QuestionExplanation({ question, num }: { question: Quest
             <strong className="me-2">
                {num && `${num}: `}{getHeadword(question)}
             </strong>
-            <Badge bg="info" className="fw-normal">{type}</Badge>
+            <Badge bg="info" className="fw-normal">{typeOfWordTested}</Badge>
          </div>
          <div className="border-start border-5 border-dark ps-2">
             {def}

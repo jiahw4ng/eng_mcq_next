@@ -20,7 +20,7 @@ import { extractBlankAnswers } from "../cloze/clozePassage";
 //    "options": ["continuous", "illegal", "unplanned", "brazen"],
 //    "correctAns": "brazen",
 //    "rootWord": "unabashed",
-//    "type": "adj",
+//    "typeOfWordTested": "adj",
 //    "def": "without any worry about possible criticism or embarrassment"
 // },
 
@@ -35,7 +35,7 @@ import { extractBlankAnswers } from "../cloze/clozePassage";
 //    "options": null,
 //    "correctAns": "tangible",
 //    "rootWord": null,
-//    "type": "spelling error",
+//    "typeOfWordTested": "spelling error",
 //    "def": "tangible - real and not imaginary; able to be shown, touched, or experienced"
 // },
 
@@ -51,7 +51,7 @@ import { extractBlankAnswers } from "../cloze/clozePassage";
 //    "options": ["swagger", "shuffle", "stagger", "sway"],
 //    "correctAns": "shuffle",
 //    "rootWord": null,
-//    "type": "verb",
+//    "typeOfWordTested": "verb",
 //    "def": "to walk slowly without lifting one's feet completely off the ground"
 // },
 
@@ -70,7 +70,7 @@ import { extractBlankAnswers } from "../cloze/clozePassage";
 //    "options": ["cut off", "cut out for", "cut in", "cut back on"],
 //    "correctAns": "cut back on",
 //    "rootWord": "cut back on",
-//    "type": "phrasal verb",
+//    "typeOfWordTested": "phrasal verb",
 //    "def": "to reduce the amount or quantity of sth, esp. expenditure"
 // },
 
@@ -106,7 +106,7 @@ export const QuestionSchema = z
       options: z.array(z.string().nonempty()).length(NUM_MCQ_OPTIONS).nullable(),
       correctAns: z.string().nonempty(),
       rootWord: nullableStringSchema,
-      type: z.string().nonempty(),
+      typeOfWordTested: z.string().nonempty(),
       def: z.string().nonempty(),
    })
    .strict()

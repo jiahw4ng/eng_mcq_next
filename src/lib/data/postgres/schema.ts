@@ -41,7 +41,7 @@ export const mcqQuestions = pgTable("mcq_questions", {
    options: text().array(),
    correctAns: text("correct_ans").notNull(),
    rootWord: text("root_word"),
-   // a label shown with the explanation, eg. "phrasal verb". It is "type" in the rest of the app
+   // a label shown with the explanation, eg. "phrasal verb"
    typeOfWordTested: text("type_of_word_tested").notNull(),
    def: text().notNull(),
 }, table => [
