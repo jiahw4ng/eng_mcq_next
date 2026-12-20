@@ -15,6 +15,13 @@
       "when": 1797756641957,
       "tag": "0001_mock_test_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797758181687,
+      "tag": "0002_question_categories",
+      "breakpoints": true
     }
   ]
 }

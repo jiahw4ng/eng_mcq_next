@@ -15,8 +15,14 @@ import type { Collections, MockTestUserDat, QuestionKind, UserRole } from "@/def
 
 // ===== questions, clozes and mock tests =====
 
+// the allowed categories, filled by migrations. To add one, add it to QUESTION_COLLECTIONS
+// and insert it here in a new migration. Tables that refer to a question are covered by mcq_questions
+export const questionCategories = pgTable("question_categories", {
+   name: text().$type<Collections>().primaryKey(),
+});
+
 export const mcqQuestions = pgTable("mcq_questions", {
-   category: text().$type<Collections>().notNull(),
+   category: text().$type<Collections>().notNull().references(() => questionCategories.name),
    qnNum: integer("qn_num").notNull(),
    kindOfQn: text("kind_of_qn").$type<QuestionKind>().notNull(),
    sentence: text().notNull(),
@@ -111,7 +117,7 @@ export const userMcqStats = pgTable("user_mcq_stats", {
 // attempts from MongoDB that cannot be tied to a question
 export const userCategoryTotals = pgTable("user_category_totals", {
    userId: userId(),
-   category: text().$type<Collections>().notNull(),
+   category: text().$type<Collections>().notNull().references(() => questionCategories.name),
    untrackedAttempts: integer("untracked_attempts").notNull(),
 }, table => [
    primaryKey({ columns: [table.userId, table.category] }),
