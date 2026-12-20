@@ -199,6 +199,6 @@ export const ClozeSchema = z
 export const MTDataSchema = z
    .object({
       mockTestNumber: z.number(),
-      qnNums: z.record(CollectionsSchema, z.array(z.number()).optional()),
+      qnNums: z.partialRecord(CollectionsSchema, z.array(z.number())),
       clozePassage: z.number()
    })
