@@ -1,36 +1,25 @@
 import ClozeApp from "@/components/cloze/ClozeApp";
+import ErrorAlert from "@/components/common/ErrorAlert";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
 import { fetchCloze, fetchNumClozes } from "@/lib/mongodb/cloze-server-actions";
+import { isActionError } from "@/lib/utils/actionResult";
+import { oneTo } from "@/lib/utils/numbers";
 
 export const dynamicParams = false;
 
-// export const dynamic = 'force-dynamic';
-
 export async function generateStaticParams() {
-   const numOfClozes = await fetchNumClozes();
-   if (typeof numOfClozes !== "number") {
-      return [];
-   }
+   const numClozes = await fetchNumClozes();
+   if (isActionError(numClozes)) return [];
 
-   return Array.from({ length: numOfClozes }, (_, i) => i + 1)
-      .map(clozeNum => ({ num: clozeNum.toString() }));
+   return oneTo(numClozes).map(num => ({ num: String(num) }));
 }
 
-export default async function IndividualClozePage({ params }: { params: Promise<{ num: string }> }) {
+export default async function ClozePage({ params }: { params: Promise<{ num: string }> }) {
    const user = await checkAuthForRoute();
+   const { num } = await params;
 
-   const qnNumInt = parseInt((await params).num, 10);
+   const cloze = await fetchCloze(parseInt(num, 10));
+   if (isActionError(cloze)) return <ErrorAlert message="Unable to load this cloze passage."/>;
 
-   const cloze = await fetchCloze(qnNumInt);
-
-   // TODO: make error handling more graceful!!
-   if ('error' in cloze) {
-      return null;
-   }
-
-   return <ClozeApp 
-      user={user} 
-      isDemo={false}
-      cloze={cloze}
-   />
+   return <ClozeApp user={user} cloze={cloze} isDemo={false}/>;
 }

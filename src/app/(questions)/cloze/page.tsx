@@ -1,26 +1,29 @@
+import sortBy from "lodash/sortBy";
 import Link from "next/link";
-import Row from "react-bootstrap/Row";
-import Col from "react-bootstrap/Col";
-import Table from "react-bootstrap/Table";
 import { Suspense } from "react";
+import Col from "react-bootstrap/Col";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
+import Table from "react-bootstrap/Table";
 import Skeleton from "react-loading-skeleton";
-import Container from "react-bootstrap/esm/Container";
-import { fetchAllCloze } from "@/lib/mongodb/cloze-server-actions";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import MoreComingSoonRow from "@/components/common/MoreComingSoonRow";
+import PageHeading from "@/components/common/PageHeading";
+import { CLOZE_NUM_BLANKS } from "@/constants/quiz";
+import { clozePath } from "@/constants/routes";
+import type { ClozeUserDat } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import toast from "react-hot-toast";
-import { ClozeUserDat } from "@/definitions";
+import { fetchAllClozes } from "@/lib/mongodb/cloze-server-actions";
+import { isActionError } from "@/lib/utils/actionResult";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function ClozeHomePage() {
-
    const { clozeData } = await checkAuthForRoute();
 
    return (
       <Container>
-         <Row className="my-3">
-            <h5 className="m-0 text-center">Comprehension Cloze</h5>
-         </Row>
+         <PageHeading>Comprehension Cloze</PageHeading>
          <Suspense fallback={<Skeleton height={40}/>}>
             <ClozeTable clozeData={clozeData}/>
          </Suspense>
@@ -29,11 +32,8 @@ export default async function ClozeHomePage() {
 }
 
 async function ClozeTable({ clozeData }: { clozeData: ClozeUserDat[] }) {
-   const ClozeArr = await fetchAllCloze();
-   if ("error" in ClozeArr) {
-      toast.error(ClozeArr.error);
-      return;
-   }
+   const clozes = await fetchAllClozes();
+   if (isActionError(clozes)) return <ErrorAlert message="Unable to load the cloze passages."/>;
 
    return (
       <Row>
@@ -46,30 +46,21 @@ async function ClozeTable({ clozeData }: { clozeData: ClozeUserDat[] }) {
                   </tr>
                </thead>
                <tbody>
-                  {ClozeArr.sort((a, b) => a.qnNum - b.qnNum).map(({ qnNum, title }) => {
-
-                     const cd = clozeData.find(cd => cd.qnNum === qnNum);
+                  {sortBy(clozes, "qnNum").map(({ qnNum, title }) => {
+                     const attempt = clozeData.find(cloze => cloze.qnNum === qnNum);
 
                      return (
                         <tr key={qnNum}>
                            <td>
-                              <Link href={`/cloze/${qnNum}`}>
-                                 {`${qnNum}: ${title}`}
-                              </Link>
+                              <Link href={clozePath(qnNum)}>{`${qnNum}: ${title}`}</Link>
                            </td>
                            <td>
-                              {cd ? `${cd.correctAns.length} / 15` : ''}
+                              {attempt && `${attempt.correctAns.length} / ${CLOZE_NUM_BLANKS}`}
                            </td>
                         </tr>
-                     )
+                     );
                   })}
-                  <tr>
-                     <td colSpan={2}>
-                        <div className="text-center text-secondary fst-italic">
-                           More coming soon
-                        </div>
-                     </td>
-                  </tr>
+                  <MoreComingSoonRow numColumns={2}/>
                </tbody>
             </Table>
          </Col>

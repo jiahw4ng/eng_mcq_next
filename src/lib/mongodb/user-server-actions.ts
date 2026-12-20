@@ -129,16 +129,6 @@ export async function fetchUser(email: string, _type: "profile") {
    return fetchUserProfile(email);
 }
 
-export async function updateUserClozeData({ email, clozeNum, correctAnsArray }: {
-   email: string
-   clozeNum: number
-   correctAnsArray: number[] | null
-}): Promise<ActionResult> {
-   return correctAnsArray
-      ? saveUserClozeAttempt({ email, clozeNum, correctBlankIdxs: correctAnsArray })
-      : resetUserClozeAttempt({ email, clozeNum });
-}
-
 export async function updateUserMockTestData({ email, MTnum, newMTUserDat }: {
    email: string
    MTnum: number

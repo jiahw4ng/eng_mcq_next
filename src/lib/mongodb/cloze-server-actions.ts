@@ -1,95 +1,45 @@
 "use server";
 
-import client from "./db";
-import { ClozeSchema } from "../zod/qns-cloze-schemas";
-import { auth } from "@/auth";
 import { z } from "zod";
-import { Cloze } from "@/definitions";
+import { DEMO_CLOZE_NUM } from "@/constants/quiz";
+import type { ActionResult, Cloze } from "@/definitions";
+import { requireSession } from "../auth/guards";
+import { ClozeSchema } from "../zod/qns-cloze-schemas";
+import { getClozeCollection, WITHOUT_ID } from "./collections";
+import { parseDocument, runAction } from "./runAction";
 
-export async function fetchCloze(qnNum: number) {
-   try {
+export async function fetchCloze(qnNum: number): Promise<ActionResult<Cloze>> {
+   const options = { failureMessage: `Unable to fetch cloze Q${qnNum} from database` };
 
-      // qn 1 is the demo question, no need to authenticate
-      if (qnNum !== 1) {
-         const session = await auth();
-         if (!session) throw new Error("Unauthorised");
-      }
-      
-      await client.connect();
-      const res = await client
-         .db("clozes")
-         .collection("clozes")
-         .findOne({ qnNum }, { projection: { _id: 0 } })
-      
-      if (!res) throw new Error(`Cannot find cloze Q${qnNum}`)
-      
-      const zr = ClozeSchema.safeParse(res);
+   return runAction(options, async () => {
+      if (qnNum !== DEMO_CLOZE_NUM) await requireSession();
 
-      if (!zr.success) throw new Error("Type validation failed: " + zr.error);
+      const clozes = await getClozeCollection();
+      const cloze = await clozes.findOne({ qnNum }, WITHOUT_ID);
+      if (!cloze) throw new Error(`Cannot find cloze Q${qnNum}`);
 
-      return zr.data as Cloze;
-
-   } catch (error: unknown) {
-      if (error instanceof Error) {
-         console.error("Unable to fetch cloze questions from database:\n" + error.message);
-         return { error: error.message };
-      } else {
-         console.error("An unexpected error occured:", error);
-         return { error: "Unexpected error occured" };
-      }
-   }
+      return parseDocument(ClozeSchema, cloze);
+   });
 }
 
-export async function fetchAllCloze() {
-   try {
-      const session = await auth();
+export async function fetchAllClozes(): Promise<ActionResult<Cloze[]>> {
+   const options = { failureMessage: "Unable to fetch all cloze questions from database" };
 
-      if (!session) throw new Error("Unauthorised");
-  
-      await client.connect();
-      
-      const res = await client
-         .db("clozes")
-         .collection("clozes")
-         .find({}, { projection: { _id: 0 } })
-         .toArray();
-      
-      const zr = z.array(ClozeSchema).safeParse(res);
+   return runAction(options, async () => {
+      await requireSession();
 
-      if (!zr.success) throw new Error("Type validation failed");
+      const clozes = await getClozeCollection();
+      const documents = await clozes.find({}, WITHOUT_ID).toArray();
 
-      return zr.data as Cloze[];
-
-   } catch (error: unknown) {
-      if (error instanceof Error) {
-         console.error("Unable to fetch all cloze questions from database:\n" + error.message);
-         return { error: error.message };
-      } else {
-         console.error("An unexpected error occured:", error);
-         return { error: "Unexpected error occured" };
-      }
-   }
+      return parseDocument(z.array(ClozeSchema), documents);
+   });
 }
 
-export async function fetchNumClozes() {
-   try {
-  
-      await client.connect();
-      
-      const res = await client
-         .db("clozes")
-         .collection("clozes")
-         .countDocuments();
-      
-      return res;
+export async function fetchNumClozes(): Promise<ActionResult<number>> {
+   const options = { failureMessage: "Unable to fetch number of cloze questions from database" };
 
-   } catch (error: unknown) {
-      if (error instanceof Error) {
-         console.error("Unable to fetch num of cloze questions from database:\n" + error.message);
-         return { error: error.message };
-      } else {
-         console.error("An unexpected error occured:", error);
-         return { error: "Unexpected error occured" };
-      }
-   }
+   return runAction(options, async () => {
+      const clozes = await getClozeCollection();
+      return clozes.countDocuments();
+   });
 }

@@ -1,5 +1,8 @@
-import { questionCategoriesTuple } from "@/definitions";
 import { z } from "zod";
+import { QUESTION_COLLECTIONS } from "@/constants/collections";
+import { CLOZE_NUM_BLANKS, NUM_MCQ_OPTIONS, QUESTION_KIND } from "@/constants/quiz";
+import type { Question } from "@/definitions";
+import { extractBlankAnswers } from "../cloze/clozePassage";
 
 // there are 4 types of questions: meaning, spelling, definition, blank
 
@@ -72,83 +75,48 @@ import { z } from "zod";
 //    "def": "to reduce the amount or quantity of sth, esp. expenditure"
 // },
 
+const nullableStringSchema = z.string().nonempty().nullable();
+
+const hasUniqueOptions = ({ options }: Question) =>
+   options !== null && new Set(options).size === NUM_MCQ_OPTIONS;
+
+const hasTestedWordInSentence = ({ wordToTest, sentence }: Question) =>
+   wordToTest !== null && sentence.includes(wordToTest);
+
+// the rules described above for each kind of question
+const IS_WELL_FORMED: Record<Question["kindOfQn"], (question: Question) => boolean> = {
+   meaning: question =>
+      hasTestedWordInSentence(question) && hasUniqueOptions(question) && question.rootWord !== null,
+
+   spelling: question =>
+      hasTestedWordInSentence(question) && question.options === null && question.rootWord === null,
+
+   definition: question =>
+      hasUniqueOptions(question) && question.wordToTest === null && question.rootWord === null,
+
+   blank: question =>
+      hasUniqueOptions(question) && question.wordToTest === null && question.rootWord !== null,
+};
+
 export const QuestionSchema = z
    .object({
-      kindOfQn: z.enum(["meaning", "spelling", "definition", "blank"]),
+      kindOfQn: z.enum(QUESTION_KIND),
       qnNum: z.number(),
       sentence: z.string().nonempty(),
-      wordToTest: z.union([
-         z.string().nonempty(),
-         z.null()
-      ]),
-      options: z.union([
-         z.array(z.string().nonempty()).length(4),
-         z.null(),
-      ]),
+      wordToTest: nullableStringSchema,
+      options: z.array(z.string().nonempty()).length(NUM_MCQ_OPTIONS).nullable(),
       correctAns: z.string().nonempty(),
-      rootWord: z.union([
-         z.string().nonempty(),
-         z.null(),
-      ]),
+      rootWord: nullableStringSchema,
       type: z.string().nonempty(),
       def: z.string().nonempty(),
    })
-
    .strict()
-
-   .refine((data) => {
-      if (data.kindOfQn !== "meaning") return true;
-      
-      return (
-         data.wordToTest !== null &&
-         data.sentence.includes(data.wordToTest) &&
-         data.options !== null &&
-         new Set(data.options).size === 4 &&
-         data.rootWord !== null
-      )
-   }, {
-      message: "meaning question is wrongly typed",
-   })
-   .refine((data) => {
-      if (data.kindOfQn !== "spelling") return true;
-
-      return (
-         data.wordToTest !== null &&
-         data.sentence.includes(data.wordToTest) &&
-         data.options === null &&
-         data.rootWord === null
-      )
-   }, {
-      message: "spelling question is wrongly typed",
-   })
-   .refine((data) => {
-      if (data.kindOfQn !== "definition") return true;
-
-      return (
-         data.options !== null &&
-         new Set(data.options).size === 4 &&
-         data.wordToTest === null &&
-         data.rootWord === null
-      )
-   }, {
-      message: "definition question is wrongly typed",
-   })
-   .refine((data) => {
-      if (data.kindOfQn !== "blank") return true;
-
-      return (
-         data.wordToTest === null &&
-         data.options !== null &&
-         new Set(data.options).size === 4 && 
-         data.rootWord !== null
-         // data.sentence.match(/_+/g)?.every(grp => grp.length === 10)
-      )
-   }, {
-      message: "blank question is wrongly typed",
+   .refine(question => IS_WELL_FORMED[question.kindOfQn](question), {
+      error: issue => `${(issue.input as Question).kindOfQn} question is wrongly typed`,
    });
 
 export const CollectionsSchema = z.enum(
-   questionCategoriesTuple, 
+   QUESTION_COLLECTIONS,
    { message: "invalid collection name" }
 );
 
@@ -159,30 +127,16 @@ export const ClozeSchema = z
       passage: z.string().nonempty(),
    })
    .strict()
-   .refine(
-      (data) => {
-         const passage = data.passage;
+   .refine(({ passage }) => hasValidBlanks(passage), {
+      message: "cloze question is wrongly typed",
+   });
 
-         // Regular expression to find all { ... } pairs in the passage
-         const correctAnswers = [...passage.matchAll(/{([^}]*)}/g)].map(
-            (match) => match[1]
-         );
+function hasValidBlanks(passage: string): boolean {
+   const blankAnswers = extractBlankAnswers(passage);
+   const hasNoEmptyAnswers = blankAnswers.flat().every(Boolean);
 
-         // Check if there are exactly 15
-         if (correctAnswers.length !== 15) return false;
-
-         for (const correctAnswerString of correctAnswers) {
-            if (!correctAnswerString) return false;
-            if (correctAnswerString.split("/").some((ans) => !ans))
-               return false;
-         }
-
-         return true;
-      },
-      {
-         message: "cloze question is wrongly typed",
-      }
-   );
+   return blankAnswers.length === CLOZE_NUM_BLANKS && hasNoEmptyAnswers;
+}
 
 // {
 //    "mockTestNumber": 10,
@@ -201,4 +155,4 @@ export const MTDataSchema = z
       mockTestNumber: z.number(),
       qnNums: z.partialRecord(CollectionsSchema, z.array(z.number())),
       clozePassage: z.number()
-   })
+   });
