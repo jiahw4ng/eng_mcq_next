@@ -11,7 +11,8 @@
       "lint": "eslint .",
       "typecheck": "next typegen && tsc --noEmit",
       "db:generate": "drizzle-kit generate",
-      "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate"
+      "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
+      "db:import": "tsx --env-file-if-exists=.env.local src/lib/data/migration/import-mongo-to-postgres.ts"
    },
    "dependencies": {
       "@babel/core": "^8.1.7",
