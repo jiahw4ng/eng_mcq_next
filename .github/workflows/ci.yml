@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # `next build` prerenders pages that query MongoDB, so give it an empty
-    # throwaway database instead of real credentials.
+    # `next build` prerenders pages that query the database, so give it empty
+    # throwaway databases instead of real credentials.
     services:
       mongodb:
         image: mongo:8
@@ -30,10 +30,22 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: ci-placeholder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
-    # Placeholders only: the app throws at import time if these are unset.
+    # Placeholders only: the app throws if these are unset.
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017
+      DATABASE_URL: postgres://postgres:ci-placeholder@127.0.0.1:5432/postgres
       AUTH_SECRET: ci-placeholder
       NEXT_PUBLIC_BASE_URL: http://localhost:3000
       NOREPLY_EMAIL_PASSWORD: ci-placeholder
@@ -65,4 +77,14 @@ jobs:
 
       - run: yarn typecheck
 
-      - run: yarn build
+      - run: yarn db:migrate
+
+      - name: Build with MongoDB
+        run: yarn build
+        env:
+          DATA_BACKEND: mongo
+
+      - name: Build with Postgres
+        run: yarn build
+        env:
+          DATA_BACKEND: postgres
