@@ -19,6 +19,7 @@ The schema is in `src/lib/data/postgres/schema.ts`.
 - `mcq_questions`: every category in one table, keyed on `category` + `qn_num`.
 - `user_mcq_stats`: one row per user and question, with `num_attempted`, `num_wrong`, `last_attempted_at` and `done_in_random_round`.
 - `user_category_totals`: old attempts that can't be tied to a question, so profile totals stay the same.
+- `mock_test_questions`: one row per question in a mock test. `position` keeps the order of the sections.
 - `clozes`, `mock_tests`, `user_cloze_attempts`, `user_mock_test_attempts`: same data as before, with mock test answers kept as JSON.
 
 ## Steps
