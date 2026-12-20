@@ -16,6 +16,7 @@ The database is Postgres on [Neon](https://neon.com), in Singapore.
 ## Tables
 The schema is in `src/lib/data/postgres/schema.ts`.
 - `users`: login and profile documents merged, including score. `invites` stays separate.
+- `question_categories`: the allowed categories, like an enum. To add one, add it to `QUESTION_COLLECTIONS` and insert it in a new migration.
 - `mcq_questions`: every category in one table, keyed on `category` + `qn_num`.
 - `user_mcq_stats`: one row per user and question, with `num_attempted`, `num_wrong`, `last_attempted_at` and `done_in_random_round`.
 - `user_category_totals`: old attempts that can't be tied to a question, so profile totals stay the same.
