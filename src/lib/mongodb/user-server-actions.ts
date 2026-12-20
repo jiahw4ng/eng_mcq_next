@@ -123,13 +123,3 @@ async function updateUserProfile(
       return { success: true };
    });
 }
-
-export async function updateUserMockTestData({ email, MTnum, newMTUserDat }: {
-   email: string
-   MTnum: number
-   newMTUserDat: MockTestUserDat | null
-}): Promise<ActionResult> {
-   return newMTUserDat
-      ? saveUserMockTestAttempt({ email, attempt: newMTUserDat })
-      : resetUserMockTestAttempt({ email, mockTestNumber: MTnum });
-}

@@ -1,55 +1,52 @@
-import { Cloze, Collections, Question, UserProfileDocument } from "@/definitions";
+import Container from "react-bootstrap/Container";
+import type { ActionResult, Cloze, Collections, QuestionsByCollection, UserProfileDocument } from "@/definitions";
 import { fetchCloze } from "@/lib/mongodb/cloze-server-actions";
+import { fetchMockTestData } from "@/lib/mongodb/mock-test-queries";
 import { fetchQuestions } from "@/lib/mongodb/question-server-actions";
-import MTClientComponent from "./MTClientComponent";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
-import Col from "react-bootstrap/esm/Col";
-import { fetchMockTestData } from "@/lib/mongodb/mt-server-actions";
+import { isActionError } from "@/lib/utils/actionResult";
+import ErrorAlert from "../common/ErrorAlert";
+import PageHeading from "../common/PageHeading";
+import MockTestApp from "./MockTestApp";
 
-export default async function MockTest({ MTnum, user }: { MTnum: number, user: UserProfileDocument }) {
+export default async function MockTest({ mockTestNumber, user }: {
+   mockTestNumber: number;
+   user: UserProfileDocument;
+}) {
+   const mockTestData = await fetchMockTestData(mockTestNumber);
+   if (isActionError(mockTestData)) return <ErrorAlert message="Unable to load this mock test."/>;
 
-   const mockTestData = await fetchMockTestData(MTnum);
-
-   // TODO: make error handling more graceful!!
-   if ("error" in mockTestData) return;
-
-   const { mockTestNumber, qnNums, clozePassage } = mockTestData;
-
-   let questions: Partial<Record<Collections, Question[]>> = {};
-   let clozeObj: Cloze | { error: string } = { error: "Cloze not found" };
-
-   for (const [collection, collectionQnNums] of Object.entries(qnNums) as [Collections, number[]][]) {
-      const qnsInThisCol = await fetchQuestions(collection, collectionQnNums);
-      
-      if ("error" in qnsInThisCol) {
-         throw new Error(qnsInThisCol.error);
-      } 
-
-      questions[collection] = qnsInThisCol;
-   }
-
-   if (clozePassage) {
-      clozeObj = await fetchCloze(clozePassage);
-   }
-   
-   if ("error" in clozeObj) {
-      throw new Error(clozeObj.error);
-   }
+   const questions = await loadQuestions(mockTestData.qnNums);
+   const cloze = await loadCloze(mockTestData.clozePassage);
 
    return (
       <Container>
-         <Row className="my-3">
-            <Col>
-               <h5 className="m-0 text-center">Mock Test {mockTestNumber}</h5>
-            </Col>
-         </Row>
-         <MTClientComponent
-            MTnum={MTnum}
+         <PageHeading>Mock Test {mockTestNumber}</PageHeading>
+         <MockTestApp
+            mockTestNumber={mockTestNumber}
             questions={questions}
-            cloze={clozeObj}
+            cloze={cloze}
             user={user}
          />
       </Container>
-   )
+   );
+}
+
+async function loadQuestions(
+   qnNums: Partial<Record<Collections, number[]>>
+): Promise<QuestionsByCollection> {
+   const questions: QuestionsByCollection = {};
+
+   for (const [collection, collectionQnNums] of Object.entries(qnNums) as [Collections, number[]][]) {
+      questions[collection] = throwIfError(await fetchQuestions(collection, collectionQnNums));
+   }
+
+   return questions;
+}
+
+const loadCloze = async (clozeNum: number): Promise<Cloze> => throwIfError(await fetchCloze(clozeNum));
+
+// shows the error page
+function throwIfError<T>(result: ActionResult<T>): T {
+   if (isActionError(result)) throw new Error(result.error);
+   return result;
 }

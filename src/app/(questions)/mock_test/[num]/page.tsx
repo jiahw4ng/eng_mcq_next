@@ -1,23 +1,19 @@
 import MockTest from "@/components/mock-test/MockTest";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchNumMockTests } from "@/lib/mongodb/mt-server-actions";
-
-// export const dynamic = 'force-dynamic';
+import { fetchNumMockTests } from "@/lib/mongodb/mock-test-queries";
+import { isActionError } from "@/lib/utils/actionResult";
+import { oneTo } from "@/lib/utils/numbers";
 
 export async function generateStaticParams() {
-   const numMT = await fetchNumMockTests();
-   if (typeof numMT !== "number") {
-      return [];
-   }
+   const numMockTests = await fetchNumMockTests();
+   if (isActionError(numMockTests)) return [];
 
-   return Array.from({ length: numMT }, (_, i) => i + 1)
-      .map(clozeNum => ({ num: clozeNum.toString() }));
+   return oneTo(numMockTests).map(num => ({ num: String(num) }));
 }
 
-export default async function IndividualMockTestPage({ params }: { params: Promise<{ num: string }> }) {
+export default async function MockTestPage({ params }: { params: Promise<{ num: string }> }) {
    const user = await checkAuthForRoute();
+   const { num } = await params;
 
-   const MTnum = parseInt((await params).num, 10);
-
-   return <MockTest MTnum={MTnum} user={user} />;
+   return <MockTest mockTestNumber={parseInt(num, 10)} user={user}/>;
 }

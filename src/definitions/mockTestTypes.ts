@@ -1,39 +1,47 @@
-import { Collections, Question } from "./qnTypes/questionTypes";
+import type { MOCK_TEST_ITEM_STATUS, MOCK_TEST_ITEM_TYPE } from "@/constants/quiz";
+import type { ClozeParagraph } from "./qnTypes/clozeTypes";
+import type { Collections, Question } from "./qnTypes/questionTypes";
+import type { ValueOf } from "./utilTypes";
 
-export type MTState = 
-  | {
+type MTItemStateBase = {
+   // 0-indexed position in the mock test
    qnIndex: number;
-   type: "question";
-   collection: Collections;
-   qnObj: Question;
    answer: string;
-   status: "not done" | "done" | "correct" | "incorrect";
-} | {
-   qnIndex: number;
-   type: "cloze blank";
-   clozeBlankCorrectAns: string[];
-   answer: string;
-   status: "not done" | "done" | "correct" | "incorrect";
+   status: ValueOf<typeof MOCK_TEST_ITEM_STATUS>;
 };
 
+export type MTQuestionState = MTItemStateBase & {
+   type: typeof MOCK_TEST_ITEM_TYPE.question;
+   collection: Collections;
+   qnObj: Question;
+};
+
+export type MTClozeBlankState = MTItemStateBase & {
+   type: typeof MOCK_TEST_ITEM_TYPE.clozeBlank;
+   clozeBlankCorrectAns: string[];
+};
+
+export type MTState = MTQuestionState | MTClozeBlankState;
+
 export type MTContextValue = {
-   testStates: MTState[];
+   questionStates: MTQuestionState[];
+   clozeBlankStates: MTClozeBlankState[];
    maximumMTScore: number;
 
-   clozePassageArray: string[];
-   
+   clozeParagraphs: ClozeParagraph[];
+
    totalNumOfPages: number;
    currUserPage: number;
    handleNextPgClick: () => void;
    handlePrevPgClick: () => void;
-   handlePaginationClick: (n: number) => void;
+   handlePaginationClick: (pageNum: number) => void;
 
    isMTSubmitted: boolean;
    finalMTScore: number;
 
-   submitMockTest: (n: MTState[]) => void;
-   handleTouched: (n: number, v: string) => void;
-   handleReset: (n: number) => void;
+   submitMockTest: () => void;
+   // an empty answer marks the item as not done
+   handleAnswerChange: (qnIndex: number, answer: string) => void;
    handleResetAllCloze: () => void;
    resetMockTest: () => void;
 }

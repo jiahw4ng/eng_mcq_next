@@ -1,26 +1,29 @@
 import Link from "next/link";
-import Row from "react-bootstrap/Row";
-import Col from "react-bootstrap/Col";
-import Table from "react-bootstrap/Table";
 import { Suspense } from "react";
+import Col from "react-bootstrap/Col";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
+import Table from "react-bootstrap/Table";
 import Skeleton from "react-loading-skeleton";
-import Container from "react-bootstrap/esm/Container";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import MoreComingSoonRow from "@/components/common/MoreComingSoonRow";
+import PageHeading from "@/components/common/PageHeading";
+import { MOCK_TEST_MAX_SCORE } from "@/constants/quiz";
+import { mockTestPath } from "@/constants/routes";
+import type { MockTestUserDat } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import toast from "react-hot-toast";
-import { fetchNumMockTests } from "@/lib/mongodb/mt-server-actions";
-import { MockTestUserDat } from "@/definitions";
+import { fetchNumMockTests } from "@/lib/mongodb/mock-test-queries";
+import { isActionError } from "@/lib/utils/actionResult";
+import { oneTo } from "@/lib/utils/numbers";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function MockTestsHomePage() {
-
    const { mockTestData } = await checkAuthForRoute();
 
    return (
       <Container>
-         <Row className="my-3">
-            <h5 className="m-0 text-center">Mock Tests</h5>
-         </Row>
+         <PageHeading>Mock Tests</PageHeading>
          <Suspense fallback={<Skeleton height={40}/>}>
             <MockTestsTable mockTestData={mockTestData}/>
          </Suspense>
@@ -29,11 +32,8 @@ export default async function MockTestsHomePage() {
 }
 
 async function MockTestsTable({ mockTestData }: { mockTestData: MockTestUserDat[] }) {
-   const numMT = await fetchNumMockTests();
-   if (typeof numMT !== "number") {
-      toast.error(numMT.error);
-      return;
-   }
+   const numMockTests = await fetchNumMockTests();
+   if (isActionError(numMockTests)) return <ErrorAlert message="Unable to load the mock tests."/>;
 
    return (
       <Row>
@@ -47,36 +47,25 @@ async function MockTestsTable({ mockTestData }: { mockTestData: MockTestUserDat[
                   </tr>
                </thead>
                <tbody>
-                  {Array.from({ length: numMT }, (_, i) => {
-
-                     const mtData = mockTestData.find(mtd => mtd.mockTestNumber === i+1);
+                  {oneTo(numMockTests).map(mockTestNum => {
+                     const attempt = mockTestData.find(test => test.mockTestNumber === mockTestNum);
 
                      return (
-                        <tr key={i+1}>
+                        <tr key={mockTestNum}>
                            <td>
-                              <Link href={`/mock_test/${i+1}`}>
-                                 {`Mock Test ${i+1}`}
-                              </Link>
+                              <Link href={mockTestPath(mockTestNum)}>{`Mock Test ${mockTestNum}`}</Link>
                            </td>
-                           <td>
-                              {mtData ? `${mtData.score} / 47` : ''}
-                           </td>
-                           <td>
-                              {mtData?.dateAttempted ? mtData.dateAttempted.toLocaleDateString() + " " + mtData.dateAttempted.toLocaleTimeString() : ''}
-                           </td>
+                           <td>{attempt && `${attempt.score} / ${MOCK_TEST_MAX_SCORE}`}</td>
+                           <td>{attempt?.dateAttempted && formatDateTime(attempt.dateAttempted)}</td>
                         </tr>
                      );
                   })}
-                  <tr>
-                     <td colSpan={3}>
-                        <div className="text-center text-secondary fst-italic">
-                           More coming soon
-                        </div>
-                     </td>
-                  </tr>
+                  <MoreComingSoonRow numColumns={3}/>
                </tbody>
             </Table>
          </Col>
       </Row>
    );
 }
+
+const formatDateTime = (date: Date) => `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;

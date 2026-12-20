@@ -1,359 +1,128 @@
 "use client";
 
-import { Cloze, MTContextValue, Question, MTState, UserProfileDocument, Collections, MockTestUserDat } from "@/definitions";
-import { updateUserMockTestData } from "@/lib/mongodb/user-server-actions";
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
-import toast from "react-hot-toast";
 import { produce } from "immer";
+import React, { useMemo, useState } from "react";
+import { CLOZE_NUM_BLANKS, MOCK_TEST_ITEM_STATUS } from "@/constants/quiz";
+import { RESULT_TOAST } from "@/constants/toast";
+import type { Cloze, MTContextValue, QuestionsByCollection, UserProfileDocument } from "@/definitions";
+import { parseClozePassage } from "@/lib/cloze/clozePassage";
+import {
+   createMockTestRecord,
+   createMockTestState,
+   gradeMockTest,
+   isClozeBlankState,
+   isQuestionState,
+} from "@/lib/mock-test/mockTestState";
+import { resetUserMockTestAttempt, saveUserMockTestAttempt } from "@/lib/mongodb/user-server-actions";
+import { reloadPageAfterToast } from "@/lib/utils/reloadPage";
+import { toastActionResult } from "@/lib/utils/toastActionResult";
+import { createRequiredContext } from "../common/createRequiredContext";
 
-// create context, fallback is null (which will throw error)
-const MTContext = createContext<MTContextValue | null>(null);
+const [MTContextProvider, useMockTestContext] = createRequiredContext<MTContextValue>("MockTest");
 
-// create hook to use context
-export function useMockTestContext() {
-   const ctx = useContext(MTContext);
+export { useMockTestContext };
 
-   if (ctx === null) {
-      throw new Error("useMockTestContext must be used within a MockTestProvider");
-   };
-
-   return ctx;
-}
-
-export default function MockTestProvider({
-   questions,
-   cloze,
-   user,
-   MTnum,
-   children
-}: {
-   questions: Partial<Record<Collections, Question[]>>;
+export function MockTestProvider({ questions, cloze, user, mockTestNumber, children }: {
+   questions: QuestionsByCollection;
    cloze: Cloze;
    user: UserProfileDocument;
-   MTnum: number;
+   mockTestNumber: number;
    children: React.ReactNode;
 }) {
+   const { email } = user;
 
-   const flattenedQuestions = useMemo(
-      () => (Object.entries(questions) as [Collections, Question[]][]).flatMap(([col, qns]) => qns.map(qn => ({ col, qn }))),
-      [questions]
+   const { paragraphs: clozeParagraphs, correctAnswers } = useMemo(
+      () => parseClozePassage(cloze.passage),
+      [cloze.passage]
    );
 
-   const numOfQuestions = flattenedQuestions.length;
+   if (correctAnswers.length !== CLOZE_NUM_BLANKS) {
+      throw new Error(`Cloze should have ${CLOZE_NUM_BLANKS} blanks, instead got ${correctAnswers.length}`);
+   }
 
-   // ======================================
-   // GET USER DATA FOR THIS MTEST IF EXISTS
-   // ======================================
+   const previousAttempt = user.mockTestData.find(test => test.mockTestNumber === mockTestNumber);
 
-   const userRecordForThisMT = useMemo(() => user.mockTestData.find(mt => mt.mockTestNumber === MTnum), [MTnum, user.mockTestData]);
+   const [testStates, setTestStates] = useState(
+      () => createMockTestState(questions, correctAnswers, previousAttempt)
+   );
+   const [isMTSubmitted, setIsMTSubmitted] = useState(!!previousAttempt);
+   const [finalMTScore, setFinalMTScore] = useState(previousAttempt?.score ?? 0);
 
-   const {
-      score: prevUserScore,
-      wrongQuestions: prevUserWrongQns,
-      clozeData: prevUserClozeData
-   } = userRecordForThisMT || {};
+   // 1-indexed, so the question with a qnIndex of 5 is on page 6
+   const [currUserPage, setCurrUserPage] = useState(1);
 
-   // ================================================
-   // EXTRACT THE INFO FROM THE CLOZE PASSAGE
-   // ================================================
+   const questionStates = testStates.filter(isQuestionState);
+   const clozeBlankStates = testStates.filter(isClozeBlankState);
 
-   // match all pairs of curly braces and extract the words to test (joined by "/")
-   // split the words by "/" and filter out empty strings
-   const clozeCorrectAnsArray = useMemo(() => cloze.passage
-      .match(/\{[^}]*\}/g)!
-      .map((match) =>
-         match.slice(1, -1).split("/").filter(Boolean)
-      ), [cloze.passage])
+   // one page for each question, then the whole cloze on the last page
+   const totalNumOfPages = questionStates.length + 1;
 
-   // there MUST be 15 blanks
-   if (clozeCorrectAnsArray.length !== 15) throw new Error(`Cloze should have 15 blanks, instead got ${clozeCorrectAnsArray.length}`);
+   // one mark for each question and cloze blank
+   const maximumMTScore = testStates.length;
 
-   // replace all curly braces with "BLANK"
-   // split the passage by "BLANK" and "||" ("||" is used to separate paragraphs)
-   // "BLANK" and "||" are included in the split array
-   // filter out empty strings
-   const clozePassageArray = useMemo(() => cloze.passage
-      .replace(/{.*?}/g, "BLANK")
-      .split(/(BLANK|\|\|)/)
-      .filter(Boolean)
-      , [cloze.passage])
+   const handleNextPgClick = () => setCurrUserPage(page => Math.min(page + 1, totalNumOfPages));
+   const handlePrevPgClick = () => setCurrUserPage(page => Math.max(page - 1, 1));
 
-   // =================
-   // INITIALISE STATES
-   // =================
+   function handleAnswerChange(qnIndex: number, answer: string) {
+      setTestStates(produce(draft => {
+         draft[qnIndex].answer = answer;
+         draft[qnIndex].status = answer ? MOCK_TEST_ITEM_STATUS.done : MOCK_TEST_ITEM_STATUS.notDone;
+      }));
+   }
 
-   // state for the questions
-   // note: qnIndex is 0-indexed
-   const [testStates, setTestStates] = useState<MTState[]>((() => {
-
-      if (!userRecordForThisMT) {
-
-         // user has not done this mock test before
-         // initialise all answers as "", and all statuses as "not done"
-         const initQuestionState = flattenedQuestions.map<MTState>(({ col, qn }, idx) => ({
-            qnIndex: idx,
-            type: "question",
-            collection: col,
-            qnObj: qn,
-            answer: "",
-            status: "not done"
-         }));
-
-         const initClozeState = clozeCorrectAnsArray.map<MTState>((correctAnsArray, idx) => ({
-            qnIndex: idx + numOfQuestions,
-            type: "cloze blank",
-            clozeBlankCorrectAns: correctAnsArray,
-            answer: "",
-            status: "not done"
-         }));
-
-         return [...initQuestionState, ...initClozeState];
-
-      } else {
-
-         // user has done this mock test before
-         // initialise all answers as the user's previous answers, and all statuses as "done"
-
-         const initQuestionState = flattenedQuestions.map<MTState>(({ col, qn }, idx) => {
-
-            // check if this question is among the wrong questions
-            const wrongQnData = prevUserWrongQns?.find(wq => wq.qnNum === qn.qnNum && wq.col === col);
-
-            if (wrongQnData) {
-               // user got this question wrong
-               // status is "incorrect", answer is .userWrongAns
-               return {
-                  qnIndex: idx,
-                  type: "question",
-                  collection: col,
-                  qnObj: qn,
-                  answer: wrongQnData.userWrongAns,
-                  status: "incorrect"
-               }
-            } else {
-               // user got this question correct
-               // status is "correct", answer is .correctAns
-               return {
-                  qnIndex: idx,
-                  type: "question",
-                  collection: col,
-                  qnObj: qn,
-                  answer: qn.correctAns,
-                  status: "correct"
-               }
-            }
-
+   function handleResetAllCloze() {
+      setTestStates(produce(draft => {
+         draft.filter(isClozeBlankState).forEach(blank => {
+            blank.answer = "";
+            blank.status = MOCK_TEST_ITEM_STATUS.notDone;
          });
+      }));
+   }
 
-         const initClozeState = clozeCorrectAnsArray.map<MTState>((correctAnsArray, idx) => {
+   function submitMockTest() {
+      const gradedStates = gradeMockTest(testStates);
+      const attempt = createMockTestRecord(mockTestNumber, gradedStates);
 
-            // check if this cloze blank is among the correct cloze blanks
-            const wrongClozeBlankData = prevUserClozeData?.find(dat => dat.blankNum === idx)!;
-
-            return {
-               qnIndex: idx + numOfQuestions,
-               type: "cloze blank",
-               clozeBlankCorrectAns: correctAnsArray,
-               answer: wrongClozeBlankData.ans,
-               status: wrongClozeBlankData.isCorrect ? "correct" : "incorrect"
-            }
-
-         });
-
-         return [...initQuestionState, ...initClozeState];
-      }
-
-   })());
-
-   // total length: number of questions + cloze (which is 1 page)
-   const totalNumOfPages = numOfQuestions + 1;
-
-   // maximum score: number of questions (each 1 mark) + 15 (cloze is 15 marks)
-   const maximumMTScore = numOfQuestions + clozeCorrectAnsArray.length;
-
-   // state for the current page user can see
-   // 1 <= currUserPage <= totalNumOfPages
-   // so qnIndex 5 corresponds to page 6
-   const [currUserPage, setCurrUserPage] = useState<number>(1);
-
-   // if the user has done the mock test
-   const [isMTSubmitted, setIsMTSubmitted] = useState<boolean>(!!userRecordForThisMT);
-
-   // final score (out of num questions + 15 (for the cloze))
-   const [finalMTScore, setFinalMTScore] = useState<number>(prevUserScore || 0);
-
-   // =================================
-   // HANDLER FUNCTIONS FOR PAGE CHANGE
-   // =================================
-
-   const handleNextPgClick = useCallback(() => {
-      setCurrUserPage((prev) => Math.min(prev + 1, totalNumOfPages));
-   }, [totalNumOfPages])
-
-   const handlePrevPgClick = useCallback(() => {
-      setCurrUserPage((prev) => Math.max(prev - 1, 1));
-   }, []);
-
-   const handlePaginationClick = useCallback((n: number) => {
-      setCurrUserPage(n);
-   }, []);
-
-   // =========================
-   // HANDLER TEST STATE CHANGE
-   // =========================
-
-   const handleTouched = useCallback((n: number, newAnswer: string) => {
-      setTestStates(pv =>
-         produce(pv, draft => {
-            const item = draft.find(st => st.qnIndex === n);
-            if (item) {
-               item.answer = newAnswer;
-               item.status = "done";
-            }
-         })
-      );
-   }, []);
-
-   const handleReset = useCallback((n: number) => {
-      setTestStates(pv =>
-         produce(pv, draft => {
-            const item = draft.find(st => st.qnIndex === n);
-            if (item) {
-               item.answer = "";
-               item.status = "not done";
-            }
-         })
-      );
-   }, []);
-
-   const handleResetAllCloze = useCallback(() => {
-      setTestStates(pv =>
-         produce(pv, draft => {
-            draft.forEach(st => {
-               if (st.type === "cloze blank") {
-                  st.answer = "";
-                  st.status = "not done";
-               }
-            });
-         })
-      );
-   }, []);
-
-   // ===============================
-   // HANDLER FUNCTION FOR SUBMISSION
-   // ===============================
-
-   const submitMockTest = useCallback((currTestStates: MTState[]) => {
-
-      // calculate the score (each correct is +1)
-      // set each question's status from "not done" / "done" to "correct" / "incorrect"
-      // handle the questions / cloze blanks one by one
-      let mtScore = 0;
-
-      const submittedTestState: MTState[] = currTestStates.map(st => {
-         let rw: boolean;
-         const trimmedAns = st.answer.trim();
-
-         if (st.type === "question") {
-            // question
-            rw = st.qnObj.correctAns === trimmedAns;
-         } else {
-            // cloze blank
-            rw = st.clozeBlankCorrectAns.includes(trimmedAns);
-         }
-
-         // increment score if correct
-         if (rw) mtScore++;
-
-         return {
-            ...st,
-            answer: trimmedAns,
-            status: rw ? "correct" : "incorrect"
-         }
-      })
-
-      setFinalMTScore(mtScore);
+      setTestStates(gradedStates);
+      setFinalMTScore(attempt.score);
       setIsMTSubmitted(true);
-      setTestStates(submittedTestState);
 
-      const newMTUserDat: MockTestUserDat = {
-         mockTestNumber: MTnum,
-         score: mtScore,
-         dateAttempted: new Date(),
-         wrongQuestions: submittedTestState
-            .filter((st): st is Extract<MTState, { type: "question" }> => st.type === "question" && st.status === "incorrect")
-            .map(wqs => ({
-               col: wqs.collection,
-               qnNum: wqs.qnObj.qnNum,
-               userWrongAns: wqs.answer
-            })),
-         clozeData: submittedTestState
-            .filter(st => st.type === "cloze blank")
-            .map((st, idx) => ({
-               blankNum: idx,
-               ans: st.answer,
-               isCorrect: st.status === "correct"
-            }))
-      }
+      toastActionResult(
+         saveUserMockTestAttempt({ email, attempt }),
+         `Mock test submitted successfully. You scored ${attempt.score} / ${maximumMTScore}`,
+         RESULT_TOAST
+      );
+   }
 
-      updateUserMockTestData({ email: user.email, MTnum, newMTUserDat })
-         .then(res => {
-            if ("error" in res) {
-               toast.error(res.error!);
-               return;
-            }
-
-            toast.success(
-               `Mock test submitted successfully. You scored ${mtScore} / ${maximumMTScore}`,
-               { duration: 8000 }
-            );
-
-         });
-   }, [MTnum, maximumMTScore, user.email])
-
-   // ===================================
-   // HANDLER FUNCTION TO RESET MOCK TEST
-   // ===================================
-
-   const resetMockTest = useCallback(() => {
-      updateUserMockTestData({ email: user.email, MTnum, newMTUserDat: null })
-         .then(res => {
-            if ("error" in res) {
-               toast.error(res.error!);
-               return;
-            }
-
-            toast.success("Mock test reset successfully.");
-
-            return new Promise(r => setTimeout(r, 1000))
-         })
-         .then(() => window.location.reload());
-
-   }, [MTnum, user.email]);
-
-   const contextValue: MTContextValue = {
-      testStates,
-      maximumMTScore,
-      clozePassageArray,
-      totalNumOfPages,
-      currUserPage,
-      handleNextPgClick,
-      handlePrevPgClick,
-      handlePaginationClick,
-      isMTSubmitted,
-      finalMTScore,
-      submitMockTest,
-      handleTouched,
-      handleReset,
-      handleResetAllCloze,
-      resetMockTest,
-   };
+   async function resetMockTest() {
+      const isReset = await toastActionResult(
+         resetUserMockTestAttempt({ email, mockTestNumber }),
+         "Mock test reset successfully."
+      );
+      if (isReset) await reloadPageAfterToast();
+   }
 
    return (
-      <MTContext.Provider
-         value={contextValue}
+      <MTContextProvider
+         value={{
+            questionStates,
+            clozeBlankStates,
+            maximumMTScore,
+            clozeParagraphs,
+            totalNumOfPages,
+            currUserPage,
+            handleNextPgClick,
+            handlePrevPgClick,
+            handlePaginationClick: setCurrUserPage,
+            isMTSubmitted,
+            finalMTScore,
+            submitMockTest,
+            handleAnswerChange,
+            handleResetAllCloze,
+            resetMockTest,
+         }}
       >
          {children}
-      </MTContext.Provider>
-   )
+      </MTContextProvider>
+   );
 }
