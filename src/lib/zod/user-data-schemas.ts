@@ -1,12 +1,13 @@
 import { z } from "zod";
+import { USER_ROLE } from "@/constants/auth";
 import { CollectionsSchema } from "./qns-cloze-schemas";
 
 export const UserAuthDataSchema = z.object({
    email: z.string().email().nonempty(),
    passwordHash: z.string().nonempty(),
-   role: z.enum(["user", "admin"]),
-   psdResetToken: z.union([z.string().nonempty(), z.null()]),
-   psdResetTokenExpiry: z.union([z.string().nonempty(), z.null()]),
+   role: z.enum(USER_ROLE),
+   psdResetToken: z.string().nonempty().nullable(),
+   psdResetTokenExpiry: z.string().nonempty().nullable(),
    dateCreated: z.string().nonempty(),
    isSuspended: z.boolean(),
 }).strict();

@@ -1,57 +1,22 @@
-import client from "@/lib/mongodb/db";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { z } from "zod";
+import { ApiError, createRouteHandler, HTTP_STATUS, parseParams } from "@/lib/api/responses";
+import { getUserCollections } from "@/lib/mongodb/collections";
+import { emailSchema } from "@/lib/zod/fields";
 
-const paramSchema = z.object({
-   email: z.string().email(),
-})
+const paramSchema = z.object({ email: emailSchema });
 
-export async function GET(req: NextRequest) {
-   
-   // this route is only used server-side in the auth.ts file.
-   
-   // check if request is authorised (using the auth.js V5 secret key)
-   if (req.headers.get("Authorization") !== `Bearer ${process.env.AUTH_SECRET}`) {
-      return NextResponse.json(
-         { error: "Unauthorised" }, 
-         { status: 401 }
-      );
-   }      
+// this route is only used server-side in the auth.ts file,
+// which identifies itself with the Auth.js secret
+export const GET = createRouteHandler("Error while fetching user", async req => {
+   const isAuthorised = req.headers.get("Authorization") === `Bearer ${process.env.AUTH_SECRET}`;
+   if (!isAuthorised) throw new ApiError("Unauthorised", HTTP_STATUS.unauthorised);
 
-   const paramZodRes = paramSchema.safeParse({
-      email: req.nextUrl.searchParams.get("email"),
-   })
-   // check params
-   if (!paramZodRes.success) {
-      return NextResponse.json(
-         { error: "Invalid params" },
-         { status: 400 }
-      );
-   }
+   const { email } = parseParams(paramSchema, { email: req.nextUrl.searchParams.get("email") });
 
-   const { email } = paramZodRes.data;
+   const { userAuths } = await getUserCollections();
+   const userDoc = await userAuths.findOne({ email });
+   if (!userDoc) throw new ApiError("No user found", HTTP_STATUS.notFound);
 
-   try {
-
-      await client.connect();
-
-      // check if user exists
-      const db = client.db("userDatas");
-      const userDoc = await db.collection("auth").findOne({ email });
-
-      if (!userDoc) {
-         return NextResponse.json(
-            { error: "No user found" },
-            { status: 404 }
-         );
-      }
-
-      return NextResponse.json({ userDoc }, { status: 200 });
-
-   } catch (error) {
-      return NextResponse.json(
-         { error: "Error while fetching user" },
-         { status: 500 }
-      );
-   }
-}
+   return NextResponse.json({ userDoc }, { status: HTTP_STATUS.ok });
+});

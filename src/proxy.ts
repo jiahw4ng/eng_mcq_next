@@ -1,39 +1,30 @@
-import { auth } from "@/auth";
 import { NextResponse } from "next/server";
+import { auth } from "@/auth";
+import { ROUTES } from "@/constants/routes";
+import { BASE_URL } from "@/constants/site";
+import { isAdmin } from "@/lib/auth/guards";
 
-const protectedPaths = [
+const LOGGED_IN_PATHS = [
    "/cloze",
    "/mcq",
    "/profile",
    "/test",
    "/spelling",
-   "/definitions"
-]
+   "/definitions",
+];
 
-export const proxy = auth(req => {
-   const { pathname: currPath } = req.nextUrl;
+const redirectTo = (path: string) => NextResponse.redirect(`${BASE_URL}${path}`);
 
-   if (currPath.startsWith("/auth") && req.auth) {
-      // all pages under /auth 
-      // /auth, /auth/register/[t], /auth/reset-password, /auth/reset-password/[t]
-      // should not be accessible if user is already logged in
-      // redirect to home page
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}`); 
-   }
-   
-   if (protectedPaths.some((protPath) => currPath.startsWith(protPath)) && !req.auth) {
-      // all pages under /cloze, /mcq, /profile, /test should not be accessible if user is not logged in
-      // redirect to login page
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/auth`);
-   }
+export const proxy = auth(({ nextUrl: { pathname }, auth: session }) => {
+   // covers the login, registration and password reset pages
+   const isLoggedOutPath = pathname.startsWith(ROUTES.login);
+   const isLoggedInPath = LOGGED_IN_PATHS.some(path => pathname.startsWith(path));
+   const isAdminPath = pathname.startsWith(ROUTES.admin);
 
-   if (currPath.startsWith("/admin") && req.auth?.user.role !== "admin") {
-      // all pages under /admin should not be accessible if user is not an admin
-      // redirect to home page
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}`);
-   }
-   
-   // if no redirect, continue request
+   if (isLoggedOutPath && session) return redirectTo(ROUTES.home);
+   if (isLoggedInPath && !session) return redirectTo(ROUTES.login);
+   if (isAdminPath && !isAdmin(session)) return redirectTo(ROUTES.home);
+
    return NextResponse.next();
 });
 

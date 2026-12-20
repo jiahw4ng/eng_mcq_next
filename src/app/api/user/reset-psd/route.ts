@@ -1,82 +1,50 @@
-import { UserAuthDocument } from "@/definitions";
-import { sendResetPasswordUpdateEmail } from "@/lib/email/emailActions";
-import client from "@/lib/mongodb/db";
-import { hashSync } from "bcryptjs";
-import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { INVALID_RESET_TOKEN_ERROR } from "@/constants/auth";
+import type { UserAuthDocument } from "@/definitions";
+import {
+   ApiError,
+   createRouteHandler,
+   GENERIC_API_ERROR,
+   HTTP_STATUS,
+   parseParams,
+   successResponse,
+} from "@/lib/api/responses";
+import { hashPassword } from "@/lib/auth/hashPassword";
+import { sendResetPasswordUpdateEmail } from "@/lib/email/emailActions";
+import { getUserCollections } from "@/lib/mongodb/collections";
+import { newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
 const reqSchema = z.object({
-   newPassword: z.string().regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/),
-   token: z.string().regex(/^[0-9a-fA-F]{100}$/),
-})
+   newPassword: newPasswordSchema,
+   token: tokenSchema,
+});
 
 // NOTE: no emails are handled here, this prevents brute forcing reset token
 // even if token is found, attacker won't know which account password got reset
 // user will be notified of password reset via email
+export const POST = createRouteHandler(GENERIC_API_ERROR, async req => {
+   const { newPassword, token } = parseParams(reqSchema, await req.json());
 
-export async function POST(req: NextRequest) {
-   
-   try {
-      
-      // check params for security
-      const validationRes = reqSchema.safeParse(await req.json());
-      if (!validationRes.success) {
-         return NextResponse.json(
-            { error: "Invalid params" },
-            { status: 400 }
-         );
-      }
-      
-      const { newPassword, token } = validationRes.data;
-
-      await client.connect();
-      const auth = client.db("userDatas").collection("auth");
-
-      // check if token exists
-      const userIfAny = await auth.findOne(
-         { psdResetToken: token }, 
-         { projection: { _id: 0 } }
-      ) as unknown as UserAuthDocument | null;
-
-      // if user does not exist, 
-      // or somehow doesn't have a reset token expiry date,
-      // or if their token is expired,
-      // return error code 1 corresponding to generic error (prevent brute forcing token)
-      if (
-         !userIfAny 
-         || !userIfAny.psdResetTokenExpiry
-         || new Date(userIfAny.psdResetTokenExpiry) < new Date()
-      ) return NextResponse.json({ error: "1" }, { status: 500 });
-
-      // if token is not expired, proceed...
-      // UPDATE USER PASSWORD AND REMOVE TOKEN AND EXPIRY
-      const res = await auth.updateOne(
-         { psdResetToken: token },
-         {
-            $set: {
-               passwordHash: hashSync(newPassword, 12),
-               psdResetToken: null,
-               psdResetTokenExpiry: null
-            }
-         }
-      )
-
-      // check if update was successful, if yes send email and return success
-      if (res.modifiedCount) {
-         await sendResetPasswordUpdateEmail(userIfAny.email);
-
-         return NextResponse.json({ success: true }, { status: 200 });
-      } else {
-         return NextResponse.json(
-            { error: "Something went wrong. Please try again" },
-            { status: 500 }
-         )
-      }
-      
-   } catch (error) {
-      return NextResponse.json(
-         { error: "Something went wrong. Please try again" },
-         { status: 500 }
-      )
+   const { userAuths } = await getUserCollections();
+   const user = await userAuths.findOne({ psdResetToken: token });
+   if (!user || isResetTokenExpired(user)) {
+      throw new ApiError(INVALID_RESET_TOKEN_ERROR, HTTP_STATUS.serverError);
    }
+
+   const { modifiedCount } = await userAuths.updateOne({ psdResetToken: token }, {
+      $set: {
+         passwordHash: await hashPassword(newPassword),
+         psdResetToken: null,
+         psdResetTokenExpiry: null,
+      },
+   });
+   if (modifiedCount === 0) throw new ApiError(GENERIC_API_ERROR, HTTP_STATUS.serverError);
+
+   await sendResetPasswordUpdateEmail(user.email);
+
+   return successResponse();
+});
+
+function isResetTokenExpired({ psdResetTokenExpiry }: UserAuthDocument): boolean {
+   return !psdResetTokenExpiry || new Date(psdResetTokenExpiry) < new Date();
 }

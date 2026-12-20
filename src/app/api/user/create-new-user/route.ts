@@ -1,76 +1,33 @@
-import { newUserDocuments } from "@/definitions";
-import client from "@/lib/mongodb/db";
-import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import {
+   ApiError,
+   createRouteHandler,
+   HTTP_STATUS,
+   parseParams,
+   successResponse,
+} from "@/lib/api/responses";
+import { getUserCollections } from "@/lib/mongodb/collections";
+import { newUserAuthDocument, newUserProfileDocument } from "@/lib/mongodb/userDocuments";
+import { emailSchema, newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
 const reqSchema = z.object({
-   email: z.string().nonempty().email(),
-   password: z.string().regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/),
-   token: z.string().regex(/^[0-9a-fA-F]{100}$/)
-})
+   email: emailSchema,
+   password: newPasswordSchema,
+   token: tokenSchema,
+});
 
-export async function POST(req: NextRequest) {
-   
-   try {
+export const POST = createRouteHandler("Unable to register user. Please try again", async req => {
+   const { email, password, token } = parseParams(reqSchema, await req.json());
 
-      // check params again for security
-      const validationRes = reqSchema.safeParse(await req.json());
-      if (!validationRes.success) {
-         return NextResponse.json(
-            { error: "Invalid params" },
-            { status: 400 }
-         );
-      }
+   const { userAuths, userProfiles, invites } = await getUserCollections();
+   const invite = await invites.findOne({ email, token });
+   if (!invite) throw new ApiError("Invalid email or registration token", HTTP_STATUS.badRequest);
 
-      const { email, password, token } = validationRes.data;
+   await userAuths.insertOne(await newUserAuthDocument(email, password));
+   await userProfiles.insertOne(newUserProfileDocument(email));
+   await invites.deleteOne({ _id: invite._id });
 
-      await client.connect();
-      const db = client.db("userDatas");
+   console.log(`New user successfully registered: ${email} on ${new Date().toLocaleString()}`);
 
-      // check if token exists
-      const pendingUser = await db.collection("unregistered").findOne({ email, token });
-      if (!pendingUser) {
-         return NextResponse.json(
-            { error: "Invalid email or registration token" },
-            { status: 400 }
-         );
-      }
-
-      // if token is valid, create new auth and profile docs for new user
-      // password hashing is done in the newUserDocuments function
-      // so we just pass in the raw one
-      // role = "user" by default (no admins)
-      const { newAuthDoc, newProfileDoc } = newUserDocuments({ 
-         email, 
-         password, 
-         role: "user" 
-      });
-
-      // inset into respective collections
-      const createAuthRes = await db.collection("auth").insertOne(newAuthDoc);
-      const createProfileRes = await db.collection("profile").insertOne(newProfileDoc);
-
-      // delete invite
-      const deleteRes = await db.collection("unregistered").deleteOne({ _id: pendingUser._id });
-
-      // check if all operations were successful, return appropriate response
-      if (createAuthRes.acknowledged && createProfileRes.acknowledged && deleteRes.acknowledged) {
-         console.log(`New user successfully registered: ${email} on ${new Date().toLocaleString()}`);
-         return NextResponse.json(
-            { success: true },
-            { status: 200 }
-         )
-      } else {
-         return NextResponse.json(
-            { error: "Unable to register user. Please try again" },
-            { status: 500 }
-         )
-      }
-      
-   } catch (error) {
-      return NextResponse.json(
-         { error: "Unable to register user. Please try again" },
-         { status: 500 }
-      )
-   }
-}
+   return successResponse();
+});

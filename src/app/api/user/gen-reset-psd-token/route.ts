@@ -1,71 +1,44 @@
-import { UserAuthDocument } from "@/definitions";
-import { sendPasswordResetEmail } from "@/lib/email/emailActions";
-import client from "@/lib/mongodb/db";
-import { randomBytes } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { RESET_TOKEN_LIFETIME_HOURS } from "@/constants/auth";
+import { MS_PER_HOUR } from "@/constants/time";
+import {
+   ApiError,
+   createRouteHandler,
+   GENERIC_API_ERROR,
+   HTTP_STATUS,
+   parseParams,
+   successResponse,
+} from "@/lib/api/responses";
+import { generateToken } from "@/lib/auth/generateToken";
+import { sendPasswordResetEmail } from "@/lib/email/emailActions";
+import { getUserCollections } from "@/lib/mongodb/collections";
+import { emailSchema } from "@/lib/zod/fields";
 
-const reqSchema = z.object({
-   email: z.string().email().nonempty(),
-})
+const reqSchema = z.object({ email: emailSchema });
 
-export async function POST(req: NextRequest) {
-   
-   try {
+export const POST = createRouteHandler(GENERIC_API_ERROR, async req => {
+   const { email } = parseParams(reqSchema, await req.json());
 
-      // check params
-      const validationRes = reqSchema.safeParse(await req.json());
-      if (!validationRes.success) {
-         return NextResponse.json(
-            { error: "Invalid params" },
-            { status: 400 }
-         );
-      }
+   const { userAuths } = await getUserCollections();
+   const user = await userAuths.findOne({ email });
 
-      const { email } = validationRes.data;
+   // pretend to succeed, so that nobody can find out which emails are registered
+   if (!user) return successResponse();
 
-      await client.connect();
-      const auth = client.db("userDatas").collection("auth");
+   const psdResetToken = generateToken();
+   const psdResetTokenExpiry = getResetTokenExpiry();
 
-      // check if user exists
-      const userIfAny = await auth.findOne(
-         { email }, 
-         { projection: { _id: 0 } }
-      ) as unknown as UserAuthDocument | null;
+   await sendPasswordResetEmail(email, psdResetToken, psdResetTokenExpiry);
 
-      // if user does not exist, return success at this point
-      // (to prevent malicious users from knowing if an email is registered)
-      if (!userIfAny) return NextResponse.json({ success: true }, { status: 200 });
+   const { modifiedCount } = await userAuths.updateOne(
+      { email },
+      { $set: { psdResetToken, psdResetTokenExpiry } }
+   );
+   if (modifiedCount === 0) throw new ApiError(GENERIC_API_ERROR, HTTP_STATUS.serverError);
 
-      // if user exists, generate a new token and expiry
-      const newToken = randomBytes(50).toString("hex");
-      const newExp = new Date(Date.now() + 1000 * 60 * 60 * 24).toISOString(); // 24 hours from now
+   return successResponse();
+});
 
-      // send password reset email
-      await sendPasswordResetEmail(email, newToken, newExp);
-
-      // update user's token and expiry
-      const res = await auth.updateOne({ email }, {
-         $set: {
-            psdResetToken: newToken,
-            psdResetTokenExpiry: newExp
-         }
-      });
-
-      // check if update was successful, return success if it was, else return error
-      if (res.modifiedCount) {
-         return NextResponse.json({ success: true }, { status: 200 });
-      } else {
-         return NextResponse.json(
-            { error: "Something went wrong. Please try again" },
-            { status: 500 }
-         )
-      }
-      
-   } catch (error) {
-      return NextResponse.json(
-         { error: "Something went wrong. Please try again" },
-         { status: 500 }
-      )
-   }
+function getResetTokenExpiry(): string {
+   return new Date(Date.now() + RESET_TOKEN_LIFETIME_HOURS * MS_PER_HOUR).toISOString();
 }
