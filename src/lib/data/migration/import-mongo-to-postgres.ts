@@ -5,7 +5,7 @@
 //
 // It is a single transaction, so if it fails, Postgres is left as it was.
 
-import { getTableName, sql } from "drizzle-orm";
+import { DrizzleQueryError, getTableName, sql } from "drizzle-orm";
 import chunk from "lodash/chunk";
 import { z } from "zod";
 import { QUESTION_COLLECTIONS } from "@/constants/collections";
@@ -269,7 +269,9 @@ async function writeUser(tx: Transaction, { auth, profile }: UserWithProfile) {
 
 main()
    .catch(error => {
-      console.error(error instanceof Error ? error.message : error);
+      // Drizzle's message has the whole query and its values, so show Postgres's error instead
+      const reason = error instanceof DrizzleQueryError ? error.cause : error;
+      console.error(reason instanceof Error ? reason.message : reason);
       process.exitCode = 1;
    })
    .finally(() => Promise.all([mongoClient.close(), pool.end()]));
