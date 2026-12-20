@@ -11,7 +11,13 @@ import {
    timestamp,
    unique,
 } from "drizzle-orm/pg-core";
+import { USER_ROLE } from "@/constants/auth";
+import { NUM_MCQ_OPTIONS, QUESTION_KIND } from "@/constants/quiz";
 import type { Collections, MockTestUserDat, QuestionKind, UserRole } from "@/definitions";
+
+// for check constraints, which cannot have query parameters
+const sqlList = (values: Record<string, string>) =>
+   sql.raw(Object.values(values).map(value => `'${value}'`).join(", "));
 
 // ===== questions, clozes and mock tests =====
 
@@ -34,6 +40,19 @@ export const mcqQuestions = pgTable("mcq_questions", {
    def: text().notNull(),
 }, table => [
    primaryKey({ columns: [table.category, table.qnNum] }),
+   check("mcq_questions_kind_check", sql`${table.kindOfQn} in (${sqlList(QUESTION_KIND)})`),
+   // spelling questions have no options. The rest have 4 different ones, including the answer
+   check("mcq_questions_options_check", sql`
+      case when ${table.kindOfQn} = ${sql.raw(`'${QUESTION_KIND.spelling}'`)} then ${table.options} is null
+      else ${table.options} is not null
+         and cardinality(${table.options}) = ${sql.raw(String(NUM_MCQ_OPTIONS))}
+         and array_position(${table.options}, null) is null
+         and ${table.correctAns} = any(${table.options})
+         and ${table.options}[1] not in (${table.options}[2], ${table.options}[3], ${table.options}[4])
+         and ${table.options}[2] not in (${table.options}[3], ${table.options}[4])
+         and ${table.options}[3] <> ${table.options}[4]
+      end
+   `),
 ]);
 
 export const clozes = pgTable("clozes", {
@@ -80,7 +99,9 @@ export const users = pgTable("users", {
    psdResetTokenExpiry: timestamp("psd_reset_token_expiry", { withTimezone: true }),
    score: integer().notNull().default(0),
    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-});
+}, table => [
+   check("users_role_check", sql`${table.role} in (${sqlList(USER_ROLE)})`),
+]);
 
 export const invites = pgTable("invites", {
    email: text().primaryKey(),
