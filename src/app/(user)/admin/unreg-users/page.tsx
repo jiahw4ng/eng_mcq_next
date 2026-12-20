@@ -1,15 +1,23 @@
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { fetchAllInvites } from "@/lib/mongodb/user-server-actions";
-import Invites from "../../../../components/admin/Invites";
+import InviteForm from "@/components/admin/InviteForm";
+import InvitesTable from "@/components/admin/InvitesTable";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import FormCard from "@/components/common/FormCard";
+import { checkAdminForRoute } from "@/lib/auth/checkAuthForRoute";
+import { fetchAllInvites } from "@/lib/mongodb/admin-server-actions";
+import { isActionError } from "@/lib/utils/actionResult";
 
-export default async function NewUnregUserFormServer() {
+export default async function InvitesPage() {
+   await checkAdminForRoute();
 
-   const session = await auth();
-   if (session?.user.role !== "admin") redirect("/");
+   const invites = await fetchAllInvites();
+   if (isActionError(invites)) return <ErrorAlert message={invites.error}/>;
 
-   const allInvites = await fetchAllInvites();
-   if ("error" in allInvites) return <div>{allInvites.error}</div>;
-
-   return <Invites allInvites={allInvites}/>
+   return (
+      <>
+         <FormCard title="Create New (Unregistered) User">
+            <InviteForm/>
+         </FormCard>
+         <InvitesTable invites={invites}/>
+      </>
+   );
 }

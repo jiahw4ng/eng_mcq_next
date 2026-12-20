@@ -1,58 +1,38 @@
-import { fetchAllUsers } from "@/lib/mongodb/user-server-actions";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
-import Col from "react-bootstrap/esm/Col";
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import UsersTable from "../../../components/admin/UsersTable";
-import Alert from "react-bootstrap/esm/Alert";
 import { Suspense } from "react";
+import Container from "react-bootstrap/Container";
 import Skeleton from "react-loading-skeleton";
+import UsersTable from "@/components/admin/UsersTable";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import PageHeading from "@/components/common/PageHeading";
+import { ROUTES } from "@/constants/routes";
+import { checkAdminForRoute } from "@/lib/auth/checkAuthForRoute";
+import { fetchAllUsers } from "@/lib/mongodb/admin-server-actions";
+import { isActionError } from "@/lib/utils/actionResult";
 
 export default async function AdminHomePage() {
-
-   const session = await auth();
-   if (session?.user.role !== "admin") redirect("/");
+   await checkAdminForRoute();
 
    return (
       <Container fluid>
-
-         <Row className="my-3">
-            <Col>
-               <h5 className="m-0 text-center">All Users</h5>
-            </Col>
-         </Row>
-
+         <PageHeading>All Users</PageHeading>
          <Suspense fallback={<Skeleton height={50}/>}>
-            <LoadAdmin/>
+            <AllUsers/>
          </Suspense>
       </Container>
    );
 }
 
-async function LoadAdmin() {
-
-   const allUsersArray = await fetchAllUsers();
-   if ("error" in allUsersArray) return (
-      <Container>
-         <Row>
-            <Col>
-               <Alert variant="danger" className="fw-bold">{allUsersArray.error}</Alert>
-            </Col>
-         </Row>
-      </Container>
-   );
+async function AllUsers() {
+   const users = await fetchAllUsers();
+   if (isActionError(users)) return <ErrorAlert message={users.error}/>;
 
    return (
       <>
-         <UsersTable allUsersArray={allUsersArray} />
-
-         <Row className="my-3">
-            <Col className="text-center">
-               <Link href="/admin/unreg-users" className="btn btn-lg btn-success w-50">Unregistered Users</Link>
-            </Col>
-         </Row>
+         <UsersTable users={users}/>
+         <div className="my-3 text-center">
+            <Link href={ROUTES.adminInvites} className="btn btn-lg btn-success w-50">Unregistered Users</Link>
+         </div>
       </>
-   )
+   );
 }

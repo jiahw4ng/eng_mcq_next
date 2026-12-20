@@ -1,4 +1,3 @@
-import { randomBytes } from "crypto";
 import type { USER_ROLE } from "@/constants/auth";
 import type { Collections } from "./qnTypes/questionTypes";
 import type { ValueOf } from "./utilTypes";
@@ -89,37 +88,3 @@ export type LoginFormFields = {
    password: string;
    rememberMe: boolean;
 };
-
-export const EMPTY_USER: UserProfileDocument = {
-   email: "",
-   qnData: {
-      gep: { numQnsAttempted: 0, wrongQnNums: [] },
-      phrasalVerbs: { numQnsAttempted: 0, wrongQnNums: [] },
-      psleGrammar: { numQnsAttempted: 0, wrongQnNums: [] },
-      pslePhrasesCloze: { numQnsAttempted: 0, wrongQnNums: [] },
-      psleWordsCloze: { numQnsAttempted: 0, wrongQnNums: [] },
-      psleWordsMcq: { numQnsAttempted: 0, wrongQnNums: [] },
-      spelling: { numQnsAttempted: 0, wrongQnNums: [] },
-      definition: { numQnsAttempted: 0, wrongQnNums: [] },
-      demo: { numQnsAttempted: 0, wrongQnNums: [] },
-      test: { numQnsAttempted: 0, wrongQnNums: [] },
-   },
-   clozeData: [],
-   mockTestData: [],
-   score: 0,
-   dateCreated: ""
-}
-
-export const RESET_PROFILE_FIELDS_OBJ: Partial<UserProfileDocument> = {
-   qnData: EMPTY_USER.qnData,
-   clozeData: EMPTY_USER.clozeData,
-   score: EMPTY_USER.score
-}
-
-export function newUserInvite({ email }: { email: string }): UserInviteDocument {
-   return {
-      email,
-      token: randomBytes(50).toString("hex"),
-      dateCreated: new Date().toISOString()
-   }
-}

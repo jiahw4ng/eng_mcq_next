@@ -78,8 +78,8 @@ export function QuestionProvider({
             wrongQnNum: rw ? null : currQnObj.qnNum,
          })
          .then(res => {
-            if (res.error!) {
-               toast.error(res.error!);
+            if ("error" in res) {
+               toast.error(res.error);
                return;
             };
             // if no error, and the user was correct, 

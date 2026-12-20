@@ -1,19 +1,24 @@
-"use server";
-
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { UserProfileDocument } from "@/definitions";
-import { fetchUser } from "../mongodb/user-server-actions";
+import { auth } from "@/auth";
+import { ROUTES } from "@/constants/routes";
+import type { UserProfileDocument } from "@/definitions";
+import { fetchUserProfile } from "../mongodb/user-server-actions";
+import { isActionError } from "../utils/actionResult";
+import { isAdmin } from "./guards";
+
+// for pages: redirects to the home page if the user is not allowed to view them
 
 export async function checkAuthForRoute(): Promise<UserProfileDocument> {
-
    const session = await auth();
+   if (!session) redirect(ROUTES.home);
 
-   if (!session) redirect("/");
+   const profile = await fetchUserProfile(session.user.email);
+   if (isActionError(profile)) redirect(ROUTES.home);
 
-   const res = await fetchUser(session.user.email, "profile");
+   return profile;
+}
 
-   if ("error" in res) redirect("/");
-
-   return res;
+export async function checkAdminForRoute(): Promise<void> {
+   const session = await auth();
+   if (!isAdmin(session)) redirect(ROUTES.home);
 }

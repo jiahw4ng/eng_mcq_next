@@ -1,21 +1,20 @@
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchUser } from "@/lib/mongodb/user-server-actions";
-import React from "react";
+import { fetchUserAuth } from "@/lib/mongodb/user-server-actions";
 
-export default async function UserJsonPage_Hidden() {
-
+// hidden page for debugging
+export default async function UserJsonPage() {
    const userProfile = await checkAuthForRoute();
-   const userAuth = await fetchUser(userProfile.email, "auth");
+   const userAuth = await fetchUserAuth(userProfile.email);
 
    return (
-      <div>
-         <pre style={{ fontSize: "7px" }}>
-            {JSON.stringify(userAuth, null, 3)}
-         </pre>
-         <br/><br/><br/><br/><br/><br/>
-         <pre style={{ fontSize: "7px" }}>
-            {JSON.stringify(userProfile, null, 3)}
-         </pre>
+      <div className="vstack gap-5">
+         <JsonDump value={userAuth}/>
+         <JsonDump value={userProfile}/>
       </div>
    );
+}
+
+function JsonDump({ value }: { value: unknown }) {
+   const numIndentSpaces = 3;
+   return <pre style={{ fontSize: "7px" }}>{JSON.stringify(value, null, numIndentSpaces)}</pre>;
 }

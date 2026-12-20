@@ -1,5 +1,5 @@
 import ClozeApp from "@/components/cloze/ClozeApp";
-import { EMPTY_USER } from "@/definitions";
+import { EMPTY_USER } from "@/constants/emptyUser";
 import { fetchCloze } from "@/lib/mongodb/cloze-server-actions";
 
 export default async function DemoClozePage() {
