@@ -2,6 +2,7 @@
 
 import { BadgeInfo, BookText, CircleArrowRight } from "lucide-react";
 import Button from "react-bootstrap/Button";
+import { EXPLANATION_SECONDS } from "@/constants/quiz";
 import InfoModal from "../common/InfoModal";
 
 export default function QuestionHelpModal({ isShown, onHide }: {
@@ -22,7 +23,7 @@ export default function QuestionHelpModal({ isShown, onHide }: {
                <Button variant="primary" size="sm" className="d-inline mx-2">
                   Next&nbsp;<CircleArrowRight size={20} strokeWidth={2} className="my-auto"/>
                </Button>
-               displays the next question (once you answered the current one).
+               (once you answered the current question) displays its explanation for {EXPLANATION_SECONDS} seconds, followed by the next question.
             </p>
          </div>
       </InfoModal>

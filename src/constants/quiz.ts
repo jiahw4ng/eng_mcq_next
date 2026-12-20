@@ -11,6 +11,9 @@ export const QUESTION_KIND = {
 
 export const NUM_MCQ_OPTIONS = 4;
 
+// how long students must look at the explanation before the next question
+export const EXPLANATION_SECONDS = 5;
+
 // values of the [setParam] route segment that are not set numbers
 export const SPECIAL_SET = {
    random: "random",

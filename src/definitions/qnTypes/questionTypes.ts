@@ -48,7 +48,7 @@ export type QuestionContextVal = {
 
    callbacks: {
       handleAttempt: (isCorrect: boolean, question: Question) => void,
-      handleNextQnBtnClick: () => void,
+      goToNextQn: () => void,
       redoSet: () => void
    }
 };

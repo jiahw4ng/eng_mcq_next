@@ -100,7 +100,7 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
       }
    }
 
-   function handleNextQnBtnClick() {
+   function goToNextQn() {
       const isLastQn = qnSequence.length === 1;
       if (isLastQn) setFinishedAt(new Date());
 
@@ -133,7 +133,7 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
                isRedoWrongQns,
             },
             userInfo: { userPoints, numCorrect, numAttempted, isCorrect, wronglyAnswered },
-            callbacks: { handleAttempt, handleNextQnBtnClick, redoSet },
+            callbacks: { handleAttempt, goToNextQn, redoSet },
          }}
       >
          {children}

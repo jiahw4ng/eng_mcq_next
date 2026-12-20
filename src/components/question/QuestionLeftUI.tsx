@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeInfo, BookText, CircleArrowRight } from "lucide-react";
+import { BadgeInfo, BookText } from "lucide-react";
 import { useState } from "react";
 import Button from "react-bootstrap/Button";
 import Card from "react-bootstrap/Card";
@@ -9,6 +9,7 @@ import Spinner from "react-bootstrap/Spinner";
 import Skeleton from "react-loading-skeleton";
 import { getDemoQnCategoryName, isDemoCollection } from "@/lib/questions/questionSets";
 import InfoModal from "../common/InfoModal";
+import NextQuestionButton from "./NextQuestionButton";
 import QuestionExplanation from "./QuestionExplanation";
 import QuestionHelpModal from "./QuestionHelpModal";
 import { useQuestionContext } from "./QuestionProvider";
@@ -44,9 +45,7 @@ function SentenceCard() {
 function Toolbar() {
    const {
       collection,
-      setInfo: { isRedoWrongQns },
-      userInfo: { isCorrect },
-      callbacks: { handleNextQnBtnClick }
+      setInfo: { isRedoWrongQns }
    } = useQuestionContext();
 
    const isDemo = isDemoCollection(collection);
@@ -60,15 +59,7 @@ function Toolbar() {
          {isDemo && <HelpButton/>}
          <ExplanationButton/>
          <WrongQuestionsButton/>
-
-         <Button
-            variant="primary"
-            className="d-flex align-items-center justify-content-center px-4"
-            disabled={isCorrect === null}
-            onClick={handleNextQnBtnClick}
-         >
-            <strong>Next&nbsp;</strong><CircleArrowRight size={22} strokeWidth={2}/>
-         </Button>
+         <NextQuestionButton/>
       </section>
    );
 }
