@@ -368,7 +368,7 @@ function toQnData({ mcqStats, categoryTotals }: UserRowWithProgress): UserProfil
    const qnData = Object.fromEntries(
       QUESTION_COLLECTIONS.map((collection): [Collections, QnCollectionUserDat] => [
          collection,
-         { numQnsAttempted: 0, wrongQnNums: [], randomDoneQnNums: [] },
+         { numQnsAttempted: 0, numWrongAttempts: 0, wrongQnNums: [], randomDoneQnNums: [] },
       ])
    ) as UserProfileDocument["qnData"];
 
@@ -378,6 +378,7 @@ function toQnData({ mcqStats, categoryTotals }: UserRowWithProgress): UserProfil
 
    for (const { category, qnNum, numAttempted, numWrong, doneInRandomRound } of mcqStats) {
       qnData[category].numQnsAttempted += numAttempted;
+      qnData[category].numWrongAttempts += numWrong;
       if (numWrong > 0) qnData[category].wrongQnNums.push(qnNum);
       if (doneInRandomRound) qnData[category].randomDoneQnNums.push(qnNum);
    }

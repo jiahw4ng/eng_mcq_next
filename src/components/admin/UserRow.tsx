@@ -59,8 +59,8 @@ function QuestionScores({ qnData, categories }: {
    categories: QuestionCategories;
 }) {
    return QUESTION_COLLECTIONS.map(collection => {
-      const { numQnsAttempted, wrongQnNums } = qnData[collection];
-      const numCorrect = numQnsAttempted - wrongQnNums.length;
+      const { numQnsAttempted, numWrongAttempts } = qnData[collection];
+      const numCorrect = numQnsAttempted - numWrongAttempts;
 
       return (
          <div key={collection}>

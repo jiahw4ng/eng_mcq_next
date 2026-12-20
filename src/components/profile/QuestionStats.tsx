@@ -64,7 +64,7 @@ function getAttemptedCollections(qnData: UserProfileDocument["qnData"]): Collect
       .map(collection => ({
          collection,
          numAttempted: qnData[collection].numQnsAttempted,
-         numWrong: qnData[collection].wrongQnNums.length,
+         numWrong: qnData[collection].numWrongAttempts,
       }))
       .filter(({ numAttempted }) => numAttempted > 0);
 }
