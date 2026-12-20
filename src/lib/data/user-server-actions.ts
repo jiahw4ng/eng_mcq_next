@@ -10,9 +10,8 @@ import type {
 } from "@/definitions";
 import { requireOwnSession } from "../auth/guards";
 import { isActionError } from "../utils/actionResult";
-import { getDataStore } from "./index";
+import { store } from "./index";
 import { runAction } from "./runAction";
-import type { DataStore } from "./types";
 
 const USER_NOT_FOUND_MESSAGE = "User data not found";
 
@@ -20,7 +19,6 @@ export async function fetchUserAuth(email: string): Promise<ActionResult<UserAut
    return runAction({ failureMessage: `Unable to fetch user ${email}` }, async () => {
       await requireOwnSession(email);
 
-      const store = await getDataStore();
       const userAuth = await store.findUserAuth(email);
       if (!userAuth) throw new Error(USER_NOT_FOUND_MESSAGE);
 
@@ -32,7 +30,6 @@ export async function fetchUserProfile(email: string): Promise<ActionResult<User
    return runAction({ failureMessage: `Unable to fetch user ${email}` }, async () => {
       await requireOwnSession(email);
 
-      const store = await getDataStore();
       const userProfile = await store.findUserProfile(email);
       if (!userProfile) throw new Error(USER_NOT_FOUND_MESSAGE);
 
@@ -49,7 +46,7 @@ export async function saveUserQuestionAttempt({ email, collection, qnNum, isCorr
 }): Promise<ActionResult> {
    const points = isCorrect ? POINTS_PER_CORRECT_ANSWER : 0;
 
-   const result = await updateUserProgress(email, "question", store =>
+   const result = await updateUserProgress(email, "question", () =>
       store.saveQuestionAttempt({ email, collection, qnNum, isCorrect, isRandomSet, points })
    );
 
@@ -63,7 +60,6 @@ async function restartRandomRoundIfComplete(email: string, collection: Collectio
    const options = { failureMessage: `Unable to restart random ${collection} questions for ${email}` };
 
    await runAction(options, async () => {
-      const store = await getDataStore();
       await store.restartRandomRoundIfComplete(email, collection);
    });
 }
@@ -75,7 +71,7 @@ export async function saveUserClozeAttempt({ email, clozeNum, correctBlankIdxs }
 }): Promise<ActionResult> {
    const points = POINTS_PER_CORRECT_ANSWER * correctBlankIdxs.length;
 
-   return updateUserProgress(email, "cloze", store =>
+   return updateUserProgress(email, "cloze", () =>
       store.saveClozeAttempt({ email, clozeNum, correctBlankIdxs, points })
    );
 }
@@ -84,7 +80,7 @@ export async function resetUserClozeAttempt({ email, clozeNum }: {
    email: string
    clozeNum: number
 }): Promise<ActionResult> {
-   return updateUserProgress(email, "cloze", store => store.deleteClozeAttempt(email, clozeNum));
+   return updateUserProgress(email, "cloze", () => store.deleteClozeAttempt(email, clozeNum));
 }
 
 export async function saveUserMockTestAttempt({ email, attempt }: {
@@ -93,7 +89,7 @@ export async function saveUserMockTestAttempt({ email, attempt }: {
 }): Promise<ActionResult> {
    const points = POINTS_PER_CORRECT_ANSWER * attempt.score;
 
-   return updateUserProgress(email, "mock test", store =>
+   return updateUserProgress(email, "mock test", () =>
       store.saveMockTestAttempt({ email, attempt, points })
    );
 }
@@ -102,7 +98,7 @@ export async function resetUserMockTestAttempt({ email, mockTestNumber }: {
    email: string
    mockTestNumber: number
 }): Promise<ActionResult> {
-   return updateUserProgress(email, "mock test", store =>
+   return updateUserProgress(email, "mock test", () =>
       store.deleteMockTestAttempt(email, mockTestNumber)
    );
 }
@@ -118,7 +114,7 @@ export async function resetUserData(email: string): Promise<ActionResult> {
 async function updateUserProgress(
    email: string,
    dataName: string,
-   update: (store: DataStore) => Promise<boolean>
+   update: () => Promise<boolean>
 ): Promise<ActionResult> {
    const options = {
       failureMessage: `Unable to update user ${dataName} data for ${email}`,
@@ -128,7 +124,7 @@ async function updateUserProgress(
    return runAction(options, async () => {
       await requireOwnSession(email);
 
-      const isFound = await update(await getDataStore());
+      const isFound = await update();
       if (!isFound) throw new Error(`User profile for ${email} not found`);
 
       return { success: true };

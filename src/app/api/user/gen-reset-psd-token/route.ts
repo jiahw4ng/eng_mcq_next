@@ -10,7 +10,7 @@ import {
    successResponse,
 } from "@/lib/api/responses";
 import { generateToken } from "@/lib/auth/generateToken";
-import { getDataStore } from "@/lib/data";
+import { store } from "@/lib/data";
 import { sendPasswordResetEmail } from "@/lib/email/emailActions";
 import { emailSchema } from "@/lib/zod/fields";
 
@@ -19,7 +19,6 @@ const reqSchema = z.object({ email: emailSchema });
 export const POST = createRouteHandler(GENERIC_API_ERROR, async req => {
    const { email } = parseParams(reqSchema, await req.json());
 
-   const store = await getDataStore();
    const user = await store.findUserAuth(email);
 
    // pretend to succeed, so that nobody can find out which emails are registered

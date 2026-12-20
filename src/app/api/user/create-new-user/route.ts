@@ -6,7 +6,7 @@ import {
    parseParams,
    successResponse,
 } from "@/lib/api/responses";
-import { getDataStore } from "@/lib/data";
+import { store } from "@/lib/data";
 import { newUserAuthDocument } from "@/lib/data/userDocuments";
 import { emailSchema, newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
@@ -21,7 +21,6 @@ const reqSchema = z.object({
 export const POST = createRouteHandler("Unable to register user. Please try again", async req => {
    const { email, password, token } = parseParams(reqSchema, await req.json());
 
-   const store = await getDataStore();
    const invite = await store.findInvite(email);
    if (invite?.token !== token) throw new ApiError(INVALID_INVITE_ERROR, HTTP_STATUS.badRequest);
 

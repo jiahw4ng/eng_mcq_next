@@ -3,7 +3,7 @@
 import type { ActionResult, Collections, Question } from "@/definitions";
 import { requireSession } from "../auth/guards";
 import { isDemoCollection } from "../questions/questionSets";
-import { getDataStore } from "./index";
+import { store } from "./index";
 import { runAction } from "./runAction";
 
 export async function fetchQuestions(
@@ -18,7 +18,6 @@ export async function fetchQuestions(
    return runAction(options, async () => {
       if (!isDemoCollection(collection)) await requireSession();
 
-      const store = await getDataStore();
       return store.findQuestions(collection, qnNums);
    });
 }
@@ -27,7 +26,6 @@ export async function fetchNumQuestions(collection: Collections): Promise<Action
    const options = { failureMessage: "Unable to fetch number of questions from database" };
 
    return runAction(options, async () => {
-      const store = await getDataStore();
       return store.countQuestions(collection);
    });
 }

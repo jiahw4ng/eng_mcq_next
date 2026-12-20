@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, createRouteHandler, HTTP_STATUS, parseParams } from "@/lib/api/responses";
-import { getDataStore } from "@/lib/data";
+import { store } from "@/lib/data";
 import { emailSchema } from "@/lib/zod/fields";
 
 const paramSchema = z.object({ email: emailSchema });
@@ -14,7 +14,6 @@ export const GET = createRouteHandler("Error while fetching user", async req => 
 
    const { email } = parseParams(paramSchema, { email: req.nextUrl.searchParams.get("email") });
 
-   const store = await getDataStore();
    const userDoc = await store.findUserAuth(email);
    if (!userDoc) throw new ApiError("No user found", HTTP_STATUS.notFound);
 

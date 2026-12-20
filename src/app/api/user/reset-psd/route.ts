@@ -10,7 +10,7 @@ import {
    successResponse,
 } from "@/lib/api/responses";
 import { hashPassword } from "@/lib/auth/hashPassword";
-import { getDataStore } from "@/lib/data";
+import { store } from "@/lib/data";
 import { sendResetPasswordUpdateEmail } from "@/lib/email/emailActions";
 import { newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
@@ -25,7 +25,6 @@ const reqSchema = z.object({
 export const POST = createRouteHandler(GENERIC_API_ERROR, async req => {
    const { newPassword, token } = parseParams(reqSchema, await req.json());
 
-   const store = await getDataStore();
    const user = await store.findUserAuthByResetToken(token);
    if (!user || isResetTokenExpired(user)) {
       throw new ApiError(INVALID_RESET_TOKEN_ERROR, HTTP_STATUS.serverError);
