@@ -20,6 +20,7 @@ export default async function RedoWrongQuestionsPage({ params }: { params: Promi
          qnNumArray={wrongQnNums}
          collection={col}
          categories={categories}
+         email={user.email}
          isRedoWrongQns
       />
    );

@@ -43,16 +43,13 @@ function SentenceCard() {
 }
 
 function Toolbar() {
-   const {
-      collection,
-      setInfo: { isRedoWrongQns }
-   } = useQuestionContext();
+   const { collection } = useQuestionContext();
 
    const isDemo = isDemoCollection(collection);
 
    return (
       <section className="hstack gap-3 mb-3">
-         {!isDemo && !isRedoWrongQns && <UserPoints/>}
+         {!isDemo && <UserPoints/>}
 
          <div className="ms-auto"/>
 
