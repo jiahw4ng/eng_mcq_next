@@ -24,7 +24,9 @@ yarn typecheck    # generate Next.js route types, then run tsc
 ## Project layout
 
 - `src/app`: routes (App Router)
-- `src/components`: UI components
-- `src/lib`: server actions (MongoDB), email, zod schemas, auth helpers
+- `src/components`: UI components, grouped by feature (`common` has the shared ones)
+- `src/constants`: routes, scoring rules, colours, messages and other fixed values
+- `src/definitions`: types
+- `src/lib`: database access (MongoDB), email, zod schemas, auth helpers, and the question, cloze and mock test logic
 - `src/proxy.ts`: route protection (formerly `middleware.ts`)
 - `src/auth.ts`: Auth.js configuration (credentials provider, JWT sessions)
