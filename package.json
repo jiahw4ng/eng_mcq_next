@@ -11,9 +11,7 @@
       "lint": "eslint .",
       "typecheck": "next typegen && tsc --noEmit",
       "db:generate": "drizzle-kit generate",
-      "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate",
-      "db:import": "tsx --env-file-if-exists=.env.local src/lib/data/migration/import-mongo-to-postgres.ts",
-      "db:compare": "tsx --env-file-if-exists=.env.local src/lib/data/migration/compare-databases.ts"
+      "db:migrate": "node --env-file-if-exists=.env.local node_modules/drizzle-kit/bin.cjs migrate"
    },
    "dependencies": {
       "@babel/core": "^8.1.7",
@@ -32,7 +30,6 @@
       "lucide-react": "^1.91.0",
       "luxon": "^3.7.2",
       "mammoth": "^1.13.1",
-      "mongodb": "^7.10.0",
       "next": "^16.5.1",
       "next-auth": "^5.0.0-beta.32",
       "nodemailer": "^10.6.6",
@@ -61,7 +58,6 @@
       "eslint": "^10.17.0",
       "eslint-config-next": "16.5.1",
       "eslint-plugin-unused-imports": "^4.4.1",
-      "tsx": "^4.23.16",
       "typescript": "~6.0.3"
    },
    "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",

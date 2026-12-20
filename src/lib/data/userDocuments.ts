@@ -1,6 +1,5 @@
 import { USER_ROLE } from "@/constants/auth";
-import { EMPTY_USER } from "@/constants/emptyUser";
-import type { UserAuthDocument, UserInviteDocument, UserProfileDocument } from "@/definitions";
+import type { UserAuthDocument, UserInviteDocument } from "@/definitions";
 import { generateToken } from "../auth/generateToken";
 import { hashPassword } from "../auth/hashPassword";
 
@@ -19,10 +18,6 @@ export async function newUserAuthDocument(
       dateCreated: now(),
       isSuspended: false,
    };
-}
-
-export function newUserProfileDocument(email: string): UserProfileDocument {
-   return { ...EMPTY_USER, email, dateCreated: now() };
 }
 
 export function newUserInvite(email: string): UserInviteDocument {

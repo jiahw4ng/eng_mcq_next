@@ -1,4 +1,4 @@
-// each entry is a category in Postgres, and the name of a collection in the MongoDB questions database
+// must match the question_categories table
 export const QUESTION_COLLECTIONS = [
    "gep",
    "phrasalVerbs",

@@ -32,7 +32,7 @@ export type MockTestAttempt = {
    points: number;
 };
 
-// every read and write that the app does. There is one implementation for each database.
+// every read and write that the app does
 // - reads return null if there is no such item
 // - updates and deletes return whether there was an item to change
 export type DataStore = {

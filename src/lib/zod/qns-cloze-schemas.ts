@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import { CLOZE_NUM_BLANKS, NUM_MCQ_OPTIONS, QUESTION_KIND } from "@/constants/quiz";
 import type { Question } from "@/definitions";
 import { extractBlankAnswers } from "../cloze/clozePassage";
@@ -115,11 +114,6 @@ export const QuestionSchema = z
       error: issue => `${(issue.input as Question).kindOfQn} question is wrongly typed`,
    });
 
-export const CollectionsSchema = z.enum(
-   QUESTION_COLLECTIONS,
-   { message: "invalid collection name" }
-);
-
 export const ClozeSchema = z
    .object({
       qnNum: z.number(),
@@ -137,22 +131,3 @@ function hasValidBlanks(passage: string): boolean {
 
    return blankAnswers.length === CLOZE_NUM_BLANKS && hasNoEmptyAnswers;
 }
-
-// {
-//    "mockTestNumber": 10,
-//    "qnNums": {
-//       "psleGrammar": [76, 96, 87, 16, 52, 51, 29, 26, 34, 99],
-//       "psleWordsCloze": [163, 104, 179],
-//       "phrasalVerbs": [332, 358],
-//       "psleWordsMcq": [22, 150, 25, 188, 185],
-//       "spelling": [92, 104, 146, 22, 43, 90, 198, 10, 87, 152, 195, 54],
-//    },
-//    "clozePassage": 10
-// }
-
-export const MTDataSchema = z
-   .object({
-      mockTestNumber: z.number(),
-      qnNums: z.partialRecord(CollectionsSchema, z.array(z.number())),
-      clozePassage: z.number()
-   });
