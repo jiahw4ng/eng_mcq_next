@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ROUTES } from "@/constants/routes";
 import type { UserProfileDocument } from "@/definitions";
-import { fetchUserProfile } from "../mongodb/user-server-actions";
+import { fetchUserProfile } from "../data/user-server-actions";
 import { isActionError } from "../utils/actionResult";
 import { isAdmin } from "./guards";
 

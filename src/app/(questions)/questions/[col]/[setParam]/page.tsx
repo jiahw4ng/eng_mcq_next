@@ -5,7 +5,7 @@ import { QN_COL_DATA, QUESTION_COLLECTIONS } from "@/constants/collections";
 import { SPECIAL_SET } from "@/constants/quiz";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
+import { fetchNumQuestions } from "@/lib/data/question-server-actions";
 import { getNumSets, getQuestionSet, isDemoCollection } from "@/lib/questions/questionSets";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";

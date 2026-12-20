@@ -4,7 +4,7 @@ import { useState } from "react";
 import Table from "react-bootstrap/Table";
 import toast from "react-hot-toast";
 import type { UserWithProfile } from "@/definitions";
-import { deleteUser } from "@/lib/mongodb/admin-server-actions";
+import { deleteUser } from "@/lib/data/admin-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import ConfirmModal from "../common/ConfirmModal";
 import UserRow from "./UserRow";

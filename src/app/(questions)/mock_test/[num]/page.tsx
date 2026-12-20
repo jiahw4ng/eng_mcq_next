@@ -1,6 +1,6 @@
 import MockTest from "@/components/mock-test/MockTest";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchNumMockTests } from "@/lib/mongodb/mock-test-queries";
+import { fetchNumMockTests } from "@/lib/data/mock-test-queries";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";
 

@@ -13,7 +13,7 @@ import { CLOZE_NUM_BLANKS } from "@/constants/quiz";
 import { clozePath } from "@/constants/routes";
 import type { ClozeUserDat } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchAllClozes } from "@/lib/mongodb/cloze-server-actions";
+import { fetchAllClozes } from "@/lib/data/cloze-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export const dynamic = "force-dynamic";

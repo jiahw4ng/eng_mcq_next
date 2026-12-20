@@ -3,7 +3,7 @@ import InvitesTable from "@/components/admin/InvitesTable";
 import ErrorAlert from "@/components/common/ErrorAlert";
 import FormCard from "@/components/common/FormCard";
 import { checkAdminForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchAllInvites } from "@/lib/mongodb/admin-server-actions";
+import { fetchAllInvites } from "@/lib/data/admin-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export default async function InvitesPage() {

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import BSForm from "react-bootstrap/Form";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { createNewInvite } from "@/lib/mongodb/admin-server-actions";
+import { createNewInvite } from "@/lib/data/admin-server-actions";
 import { normaliseEmail } from "@/lib/utils/normaliseEmail";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import { emailSchema } from "@/lib/zod/fields";

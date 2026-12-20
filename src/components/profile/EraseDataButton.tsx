@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import Button from "react-bootstrap/Button";
-import { resetUserData } from "@/lib/mongodb/user-server-actions";
+import { resetUserData } from "@/lib/data/user-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import ConfirmModal from "../common/ConfirmModal";
 

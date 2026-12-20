@@ -13,7 +13,7 @@ import { RESULT_TOAST } from "@/constants/toast";
 import type { Cloze, ClozeBlankState, ClozeContextVal, UserProfileDocument } from "@/definitions";
 import { parseClozePassage } from "@/lib/cloze/clozePassage";
 import { createClozeState, getCorrectBlankIdxs, gradeCloze } from "@/lib/cloze/clozeState";
-import { resetUserClozeAttempt, saveUserClozeAttempt } from "@/lib/mongodb/user-server-actions";
+import { resetUserClozeAttempt, saveUserClozeAttempt } from "@/lib/data/user-server-actions";
 import { reloadPage, reloadPageAfterToast } from "@/lib/utils/reloadPage";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import { createRequiredContext } from "../common/createRequiredContext";

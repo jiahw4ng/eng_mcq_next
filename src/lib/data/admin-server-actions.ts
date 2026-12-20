@@ -12,7 +12,7 @@ import type {
 } from "@/definitions";
 import { requireAdminSession } from "../auth/guards";
 import { UserAuthDataSchema, UserInviteSchema, UserProfileDataSchema } from "../zod/user-data-schemas";
-import { getUserCollections, WITHOUT_ID } from "./collections";
+import { getUserCollections, WITHOUT_ID } from "./mongo/collections";
 import { parseDocument, runAction } from "./runAction";
 import { newUserInvite } from "./userDocuments";
 

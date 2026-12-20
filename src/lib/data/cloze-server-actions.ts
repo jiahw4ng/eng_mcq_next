@@ -5,7 +5,7 @@ import { DEMO_CLOZE_NUM } from "@/constants/quiz";
 import type { ActionResult, Cloze } from "@/definitions";
 import { requireSession } from "../auth/guards";
 import { ClozeSchema } from "../zod/qns-cloze-schemas";
-import { getClozeCollection, WITHOUT_ID } from "./collections";
+import { getClozeCollection, WITHOUT_ID } from "./mongo/collections";
 import { parseDocument, runAction } from "./runAction";
 
 export async function fetchCloze(qnNum: number): Promise<ActionResult<Cloze>> {

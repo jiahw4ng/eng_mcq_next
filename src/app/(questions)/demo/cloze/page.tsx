@@ -2,7 +2,7 @@ import ClozeApp from "@/components/cloze/ClozeApp";
 import ErrorAlert from "@/components/common/ErrorAlert";
 import { EMPTY_USER } from "@/constants/emptyUser";
 import { DEMO_CLOZE_NUM } from "@/constants/quiz";
-import { fetchCloze } from "@/lib/mongodb/cloze-server-actions";
+import { fetchCloze } from "@/lib/data/cloze-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export default async function DemoClozePage() {

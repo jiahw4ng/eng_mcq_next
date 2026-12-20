@@ -1,7 +1,7 @@
 import shuffle from "lodash/shuffle";
 import QuestionApp from "@/components/question/QuestionApp";
 import { DEMO_COLLECTION, QN_COL_DATA } from "@/constants/collections";
-import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
+import { fetchNumQuestions } from "@/lib/data/question-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";
 

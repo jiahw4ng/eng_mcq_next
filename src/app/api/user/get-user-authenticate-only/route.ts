@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ApiError, createRouteHandler, HTTP_STATUS, parseParams } from "@/lib/api/responses";
-import { getUserCollections } from "@/lib/mongodb/collections";
+import { getUserCollections } from "@/lib/data/mongo/collections";
 import { emailSchema } from "@/lib/zod/fields";
 
 const paramSchema = z.object({ email: emailSchema });

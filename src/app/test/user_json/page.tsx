@@ -1,5 +1,5 @@
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchUserAuth } from "@/lib/mongodb/user-server-actions";
+import { fetchUserAuth } from "@/lib/data/user-server-actions";
 
 // hidden page for debugging
 export default async function UserJsonPage() {

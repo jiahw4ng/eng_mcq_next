@@ -12,7 +12,7 @@ import type {
 import { requireOwnSession } from "../auth/guards";
 import { isActionError } from "../utils/actionResult";
 import { UserAuthDataSchema, UserProfileDataSchema } from "../zod/user-data-schemas";
-import { getQuestionCollection, getUserCollections, WITHOUT_ID } from "./collections";
+import { getQuestionCollection, getUserCollections, WITHOUT_ID } from "./mongo/collections";
 import { parseDocument, runAction } from "./runAction";
 
 const USER_NOT_FOUND_MESSAGE = "User data not found";

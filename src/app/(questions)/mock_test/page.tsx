@@ -12,7 +12,7 @@ import { MOCK_TEST_MAX_SCORE } from "@/constants/quiz";
 import { mockTestPath } from "@/constants/routes";
 import type { MockTestUserDat } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchNumMockTests } from "@/lib/mongodb/mock-test-queries";
+import { fetchNumMockTests } from "@/lib/data/mock-test-queries";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";
 

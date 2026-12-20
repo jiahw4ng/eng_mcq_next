@@ -6,8 +6,8 @@ import {
    parseParams,
    successResponse,
 } from "@/lib/api/responses";
-import { getUserCollections } from "@/lib/mongodb/collections";
-import { newUserAuthDocument, newUserProfileDocument } from "@/lib/mongodb/userDocuments";
+import { getUserCollections } from "@/lib/data/mongo/collections";
+import { newUserAuthDocument, newUserProfileDocument } from "@/lib/data/userDocuments";
 import { emailSchema, newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
 const reqSchema = z.object({

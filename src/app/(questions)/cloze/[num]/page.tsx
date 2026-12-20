@@ -1,7 +1,7 @@
 import ClozeApp from "@/components/cloze/ClozeApp";
 import ErrorAlert from "@/components/common/ErrorAlert";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchCloze, fetchNumClozes } from "@/lib/mongodb/cloze-server-actions";
+import { fetchCloze, fetchNumClozes } from "@/lib/data/cloze-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";
 

@@ -7,7 +7,7 @@ import { USER_ROLE } from "@/constants/auth";
 import { QN_COL_DATA, QUESTION_COLLECTIONS } from "@/constants/collections";
 import { CLOZE_NUM_BLANKS, MOCK_TEST_MAX_SCORE } from "@/constants/quiz";
 import type { ClozeUserDat, MockTestUserDat, UserProfileDocument, UserWithProfile } from "@/definitions";
-import { setUserSuspended } from "@/lib/mongodb/admin-server-actions";
+import { setUserSuspended } from "@/lib/data/admin-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 
 export default function UserRow({ rowNum, user: { auth, profile }, onDelete }: {

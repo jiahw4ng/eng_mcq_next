@@ -11,7 +11,7 @@ import { SPECIAL_SET } from "@/constants/quiz";
 import { questionSetPath } from "@/constants/routes";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
+import { fetchNumQuestions } from "@/lib/data/question-server-actions";
 import { getNumSets, getRandomSetCandidates, getSetBounds } from "@/lib/questions/questionSets";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";

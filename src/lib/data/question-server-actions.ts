@@ -5,7 +5,7 @@ import type { ActionResult, Collections, Question } from "@/definitions";
 import { requireSession } from "../auth/guards";
 import { isDemoCollection } from "../questions/questionSets";
 import { QuestionSchema } from "../zod/qns-cloze-schemas";
-import { getQuestionCollection, WITHOUT_ID } from "./collections";
+import { getQuestionCollection, WITHOUT_ID } from "./mongo/collections";
 import { parseDocument, runAction } from "./runAction";
 
 export async function fetchQuestions(

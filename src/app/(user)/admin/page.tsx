@@ -7,7 +7,7 @@ import ErrorAlert from "@/components/common/ErrorAlert";
 import PageHeading from "@/components/common/PageHeading";
 import { ROUTES } from "@/constants/routes";
 import { checkAdminForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchAllUsers } from "@/lib/mongodb/admin-server-actions";
+import { fetchAllUsers } from "@/lib/data/admin-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export default async function AdminHomePage() {

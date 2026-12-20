@@ -8,7 +8,7 @@ import Table from "react-bootstrap/Table";
 import { registerPath } from "@/constants/routes";
 import { BASE_URL } from "@/constants/site";
 import type { UserInviteDocument } from "@/definitions";
-import { deleteInvite } from "@/lib/mongodb/admin-server-actions";
+import { deleteInvite } from "@/lib/data/admin-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 
 export default function InvitesTable({ invites }: { invites: UserInviteDocument[] }) {

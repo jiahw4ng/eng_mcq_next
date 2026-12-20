@@ -10,7 +10,7 @@ import { QN_COL_DATA } from "@/constants/collections";
 import { redoQuestionsPath } from "@/constants/routes";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { fetchQuestions } from "@/lib/mongodb/question-server-actions";
+import { fetchQuestions } from "@/lib/data/question-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export const dynamic = "force-dynamic";

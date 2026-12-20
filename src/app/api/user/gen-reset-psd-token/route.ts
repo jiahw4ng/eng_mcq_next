@@ -11,7 +11,7 @@ import {
 } from "@/lib/api/responses";
 import { generateToken } from "@/lib/auth/generateToken";
 import { sendPasswordResetEmail } from "@/lib/email/emailActions";
-import { getUserCollections } from "@/lib/mongodb/collections";
+import { getUserCollections } from "@/lib/data/mongo/collections";
 import { emailSchema } from "@/lib/zod/fields";
 
 const reqSchema = z.object({ email: emailSchema });

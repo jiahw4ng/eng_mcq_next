@@ -1,6 +1,6 @@
 import type { ActionResult, MTDataType } from "@/definitions";
 import { MTDataSchema } from "../zod/qns-cloze-schemas";
-import { getMockTestCollection, WITHOUT_ID } from "./collections";
+import { getMockTestCollection, WITHOUT_ID } from "./mongo/collections";
 import { parseDocument, runAction } from "./runAction";
 
 export async function fetchMockTestData(mockTestNumber: number): Promise<ActionResult<MTDataType>> {

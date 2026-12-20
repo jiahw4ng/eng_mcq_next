@@ -1,8 +1,8 @@
 import Container from "react-bootstrap/Container";
 import type { ActionResult, Cloze, Collections, QuestionsByCollection, UserProfileDocument } from "@/definitions";
-import { fetchCloze } from "@/lib/mongodb/cloze-server-actions";
-import { fetchMockTestData } from "@/lib/mongodb/mock-test-queries";
-import { fetchQuestions } from "@/lib/mongodb/question-server-actions";
+import { fetchCloze } from "@/lib/data/cloze-server-actions";
+import { fetchMockTestData } from "@/lib/data/mock-test-queries";
+import { fetchQuestions } from "@/lib/data/question-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 import ErrorAlert from "../common/ErrorAlert";
 import PageHeading from "../common/PageHeading";

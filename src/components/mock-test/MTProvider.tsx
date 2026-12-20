@@ -13,7 +13,7 @@ import {
    isClozeBlankState,
    isQuestionState,
 } from "@/lib/mock-test/mockTestState";
-import { resetUserMockTestAttempt, saveUserMockTestAttempt } from "@/lib/mongodb/user-server-actions";
+import { resetUserMockTestAttempt, saveUserMockTestAttempt } from "@/lib/data/user-server-actions";
 import { reloadPageAfterToast } from "@/lib/utils/reloadPage";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import { createRequiredContext } from "../common/createRequiredContext";
