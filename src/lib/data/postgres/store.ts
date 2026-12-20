@@ -4,6 +4,7 @@ import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import type {
    Collections,
    MockTestUserDat,
+   MTDataType,
    QnCollectionUserDat,
    UserAuthDocument,
    UserInviteDocument,
@@ -15,6 +16,7 @@ import {
    clozes,
    invites,
    mcqQuestions,
+   mockTestQuestions,
    mockTests,
    userClozeAttempts,
    userMcqStats,
@@ -267,14 +269,18 @@ export const postgresStore: DataStore = withoutQueryDetailsInErrors({
    },
 
    async findMockTest(mockTestNumber) {
-      const [mockTest] = await db
-         .select()
-         .from(mockTests)
-         .where(eq(mockTests.mockTestNumber, mockTestNumber));
+      const mockTest = await db.query.mockTests.findFirst({
+         where: eq(mockTests.mockTestNumber, mockTestNumber),
+         with: { questions: { orderBy: mockTestQuestions.position } },
+      });
       if (!mockTest) return null;
 
-      const { qnNums, clozeNum } = mockTest;
-      return { mockTestNumber, qnNums, clozePassage: clozeNum };
+      const qnNums: MTDataType["qnNums"] = {};
+      for (const { category, qnNum } of mockTest.questions) {
+         (qnNums[category] ??= []).push(qnNum);
+      }
+
+      return { mockTestNumber, qnNums, clozePassage: mockTest.clozeNum };
    },
 
    async countMockTests() {

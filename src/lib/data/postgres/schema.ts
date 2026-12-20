@@ -9,8 +9,9 @@ import {
    primaryKey,
    text,
    timestamp,
+   unique,
 } from "drizzle-orm/pg-core";
-import type { Collections, MockTestUserDat, MTDataType, QuestionKind, UserRole } from "@/definitions";
+import type { Collections, MockTestUserDat, QuestionKind, UserRole } from "@/definitions";
 
 // ===== questions, clozes and mock tests =====
 
@@ -37,10 +38,29 @@ export const clozes = pgTable("clozes", {
 
 export const mockTests = pgTable("mock_tests", {
    mockTestNumber: integer("mock_test_number").primaryKey(),
-   // question numbers of each category
-   qnNums: jsonb("qn_nums").$type<MTDataType["qnNums"]>().notNull(),
    clozeNum: integer("cloze_num").notNull().references(() => clozes.qnNum),
 });
+
+export const mockTestQuestions = pgTable("mock_test_questions", {
+   mockTestNumber: integer("mock_test_number").notNull(),
+   // starts from 1. Categories are shown in the order of their first positions
+   position: integer().notNull(),
+   category: text().$type<Collections>().notNull(),
+   qnNum: integer("qn_num").notNull(),
+}, table => [
+   primaryKey({ columns: [table.mockTestNumber, table.position] }),
+   unique("mock_test_questions_question_unique").on(table.mockTestNumber, table.category, table.qnNum),
+   foreignKey({
+      name: "mock_test_questions_mock_test_fk",
+      columns: [table.mockTestNumber],
+      foreignColumns: [mockTests.mockTestNumber],
+   }).onDelete("cascade"),
+   foreignKey({
+      name: "mock_test_questions_question_fk",
+      columns: [table.category, table.qnNum],
+      foreignColumns: [mcqQuestions.category, mcqQuestions.qnNum],
+   }),
+]);
 
 // ===== users =====
 
@@ -124,7 +144,18 @@ export const userMockTestAttempts = pgTable("user_mock_test_attempts", {
    }),
 ]);
 
-// ===== relations, for loading a user together with their progress =====
+// ===== relations, for loading a mock test with its questions, and a user with their progress =====
+
+export const mockTestsRelations = relations(mockTests, ({ many }) => ({
+   questions: many(mockTestQuestions),
+}));
+
+export const mockTestQuestionsRelations = relations(mockTestQuestions, ({ one }) => ({
+   mockTest: one(mockTests, {
+      fields: [mockTestQuestions.mockTestNumber],
+      references: [mockTests.mockTestNumber],
+   }),
+}));
 
 export const usersRelations = relations(users, ({ many }) => ({
    mcqStats: many(userMcqStats),

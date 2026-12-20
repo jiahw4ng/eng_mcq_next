@@ -9,7 +9,7 @@ import { getTableName, sql } from "drizzle-orm";
 import chunk from "lodash/chunk";
 import { z } from "zod";
 import { QUESTION_COLLECTIONS } from "@/constants/collections";
-import type { Collections, UserWithProfile } from "@/definitions";
+import type { Collections, MTDataType, UserWithProfile } from "@/definitions";
 import {
    getClozeCollection,
    getMockTestCollection,
@@ -31,6 +31,7 @@ const ALL_TABLES = [
    tables.mcqQuestions,
    tables.clozes,
    tables.mockTests,
+   tables.mockTestQuestions,
    tables.users,
    tables.invites,
    tables.userMcqStats,
@@ -114,10 +115,10 @@ function findProblems({ questions, clozes, mockTests, users, invites, emailsWith
    ];
 
    for (const { mockTestNumber, qnNums, clozePassage } of mockTests) {
-      const keys = (Object.entries(qnNums) as [Collections, number[]][])
-         .flatMap(([category, nums]) => nums.map(num => questionKey(category, num)));
+      const keys = toMockTestQuestions(qnNums).map(({ category, qnNum }) => questionKey(category, qnNum));
 
       problems.push(
+         ...duplicates(keys).map(key => `mock test ${mockTestNumber} has a duplicate question: ${key}`),
          ...keys
             .filter(key => !existingQuestions.has(key))
             .map(key => `mock test ${mockTestNumber} has a missing question: ${key}`)
@@ -159,7 +160,16 @@ function duplicates<T>(values: T[]): T[] {
    return values.filter((value, idx) => values.indexOf(value) !== idx);
 }
 
-// ===== conversions from MongoDB profiles to rows =====
+// ===== conversions from MongoDB documents to rows =====
+
+// the order of the categories is the order of the sections in the mock test
+function toMockTestQuestions(qnNums: MTDataType["qnNums"]) {
+   const entries = Object.entries(qnNums) as [Collections, number[]][];
+
+   return entries
+      .flatMap(([category, nums]) => nums.map(qnNum => ({ category, qnNum })))
+      .map((question, idx) => ({ ...question, position: idx + 1 }));
+}
 
 // MongoDB did not count the attempts of each question, so every known question starts with 1
 function toMcqStats({ qnData }: UserWithProfile["profile"]) {
@@ -199,9 +209,17 @@ async function writePostgres(tx: Transaction, data: MongoData) {
    if (data.clozes.length > 0) await tx.insert(tables.clozes).values(data.clozes);
    if (data.mockTests.length > 0) {
       await tx.insert(tables.mockTests).values(
-         data.mockTests.map(({ clozePassage, ...mockTest }) => ({ ...mockTest, clozeNum: clozePassage }))
+         data.mockTests.map(({ mockTestNumber, clozePassage }) => ({ mockTestNumber, clozeNum: clozePassage }))
       );
    }
+
+   const mockTestQuestions = data.mockTests.flatMap(({ mockTestNumber, qnNums }) =>
+      toMockTestQuestions(qnNums).map(question => ({ ...question, mockTestNumber }))
+   );
+   for (const rows of chunk(mockTestQuestions, ROWS_PER_INSERT)) {
+      await tx.insert(tables.mockTestQuestions).values(rows);
+   }
+
    if (data.invites.length > 0) {
       await tx.insert(tables.invites).values(
          data.invites.map(({ dateCreated, ...invite }) => ({ ...invite, createdAt: new Date(dateCreated) }))
