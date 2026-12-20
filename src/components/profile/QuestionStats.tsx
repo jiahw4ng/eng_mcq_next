@@ -4,7 +4,7 @@ import sumBy from "lodash/sumBy";
 import Link from "next/link";
 import Table from "react-bootstrap/Table";
 import { QUESTION_COLLECTIONS } from "@/constants/collections";
-import { redoQuestionsPath, wrongQuestionsPath } from "@/constants/routes";
+import { redoQuestionsPath, smartRedoPath, wrongQuestionsPath } from "@/constants/routes";
 import type { Collections, QuestionCategories, UserProfileDocument } from "@/definitions";
 import { toPercent } from "@/lib/utils/numbers";
 
@@ -94,10 +94,15 @@ function WrongQuestionLinks({ collection }: { collection: Collections }) {
                View
             </Link>
          </td>
-         <td className="text-center">
-            <Link href={redoQuestionsPath(collection)} className="fw-bold btn btn-secondary btn-sm px-3">
-               Redo
-            </Link>
+         <td>
+            <div className="d-flex flex-wrap justify-content-center gap-2">
+               <Link href={redoQuestionsPath(collection)} className="fw-bold btn btn-secondary btn-sm px-3">
+                  Redo
+               </Link>
+               <Link href={smartRedoPath(collection)} className="fw-bold btn btn-warning btn-sm px-3">
+                  Smart Redo
+               </Link>
+            </div>
          </td>
       </>
    );

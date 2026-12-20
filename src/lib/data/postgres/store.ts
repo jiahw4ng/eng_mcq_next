@@ -1,4 +1,4 @@
-import { and, count, DrizzleQueryError, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, desc, DrizzleQueryError, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
 import mapValues from "lodash/mapValues";
 import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import type {
@@ -177,6 +177,27 @@ export const postgresStore: DataStore = withoutQueryDetailsInErrors({
          .update(userMcqStats)
          .set({ doneInRandomRound: false })
          .where(and(isDoneInRound, sql`${numDone} >= ${totalNumQns}`));
+   },
+
+   async findQnNumsToRedo(email, collection, maxNumQns) {
+      // adding 1 wrong and 1 correct answer stops a single attempt from counting too much:
+      // 9 wrong out of 10 (83%) comes before 1 wrong out of 1 (67%)
+      const chanceOfWrong = sql`(${userMcqStats.numWrong} + 1.0) / (${userMcqStats.numAttempted} + 2)`;
+
+      const rows = await db
+         .select({ qnNum: userMcqStats.qnNum })
+         .from(userMcqStats)
+         .innerJoin(users, eq(users.id, userMcqStats.userId))
+         .where(and(
+            eq(users.email, email),
+            eq(userMcqStats.category, collection),
+            gt(userMcqStats.numWrong, 0)
+         ))
+         // ties go to the question that was not seen for the longest
+         .orderBy(desc(chanceOfWrong), sql`${userMcqStats.lastAttemptedAt} nulls first`, userMcqStats.qnNum)
+         .limit(maxNumQns);
+
+      return rows.map(({ qnNum }) => qnNum);
    },
 
    async saveClozeAttempt({ email, clozeNum, correctBlankIdxs, points }) {

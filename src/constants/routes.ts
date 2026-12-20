@@ -10,6 +10,7 @@ export const ROUTES = {
    profile: "/profile",
    wrongQuestions: "/profile/wrong_questions",
    redoQuestions: "/profile/redo_questions",
+   smartRedo: "/profile/smart_redo",
    login: "/auth",
    register: "/auth/register",
    resetPassword: "/auth/reset-password",
@@ -32,6 +33,8 @@ export const wrongQuestionsPath = (collection: Collections) =>
 
 export const redoQuestionsPath = (collection: Collections) =>
    `${ROUTES.redoQuestions}/${collection}`;
+
+export const smartRedoPath = (collection: Collections) => `${ROUTES.smartRedo}/${collection}`;
 
 export const clozePath = (clozeNum: number) => `${ROUTES.cloze}/${clozeNum}`;
 

@@ -60,6 +60,8 @@ export type DataStore = {
    saveQuestionAttempt(attempt: QuestionAttempt): Promise<boolean>;
    // lets random sets pick from every question again, once the user has done all of them
    restartRandomRoundIfComplete(email: string, collection: Collections): Promise<void>;
+   // questions answered wrongly before, starting from the most likely to be answered wrongly again
+   findQnNumsToRedo(email: string, collection: Collections, maxNumQns: number): Promise<number[]>;
    saveClozeAttempt(attempt: ClozeAttempt): Promise<boolean>;
    deleteClozeAttempt(email: string, clozeNum: number): Promise<boolean>;
    saveMockTestAttempt(attempt: MockTestAttempt): Promise<boolean>;

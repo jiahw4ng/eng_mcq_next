@@ -11,6 +11,9 @@ export const QUESTION_KIND = {
 
 export const NUM_MCQ_OPTIONS = 4;
 
+// questions in a smart redo
+export const SMART_REDO_NUM_QNS = 10;
+
 // how long students must look at the explanation before the next question
 export const EXPLANATION_SECONDS = 5;
 
