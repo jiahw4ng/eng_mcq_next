@@ -24,7 +24,8 @@ import {
    users,
 } from "./schema";
 
-const { category: _category, ...QUESTION_COLUMNS } = getTableColumns(mcqQuestions);
+const { category: _category, typeOfWordTested, ...OTHER_COLUMNS } = getTableColumns(mcqQuestions);
+const QUESTION_COLUMNS = { ...OTHER_COLUMNS, type: typeOfWordTested };
 
 const WITH_PROGRESS = {
    mcqStats: { orderBy: userMcqStats.qnNum },

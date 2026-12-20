@@ -204,7 +204,9 @@ function toCategoryTotals(profile: UserWithProfile["profile"]) {
 
 async function writePostgres(tx: Transaction, data: MongoData) {
    for (const rows of chunk(data.questions, ROWS_PER_INSERT)) {
-      await tx.insert(tables.mcqQuestions).values(rows);
+      await tx.insert(tables.mcqQuestions).values(
+         rows.map(({ type, ...question }) => ({ ...question, typeOfWordTested: type }))
+      );
    }
    if (data.clozes.length > 0) await tx.insert(tables.clozes).values(data.clozes);
    if (data.mockTests.length > 0) {

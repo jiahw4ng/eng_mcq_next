@@ -1,0 +1,2 @@
+ALTER TABLE "mcq_questions" RENAME COLUMN "type" TO "type_of_word_tested";--> statement-breakpoint
+ALTER TABLE "mcq_questions" ADD CONSTRAINT "mcq_questions_type_of_word_tested_check" CHECK ("mcq_questions"."type_of_word_tested" ~ '[^[:space:]]');

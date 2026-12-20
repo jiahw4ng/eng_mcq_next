@@ -41,10 +41,12 @@ export const mcqQuestions = pgTable("mcq_questions", {
    options: text().array(),
    correctAns: text("correct_ans").notNull(),
    rootWord: text("root_word"),
-   type: text().notNull(),
+   // a label shown with the explanation, eg. "phrasal verb". It is "type" in the rest of the app
+   typeOfWordTested: text("type_of_word_tested").notNull(),
    def: text().notNull(),
 }, table => [
    primaryKey({ columns: [table.category, table.qnNum] }),
+   check("mcq_questions_type_of_word_tested_check", sql`${table.typeOfWordTested} ~ '[^[:space:]]'`),
    check("mcq_questions_kind_check", sql`${table.kindOfQn} in (${sqlList(QUESTION_KIND)})`),
    // spelling questions have no options. The rest have 4 different ones, including the answer
    check("mcq_questions_options_check", sql`
