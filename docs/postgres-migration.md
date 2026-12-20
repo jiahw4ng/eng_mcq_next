@@ -23,6 +23,11 @@ The schema is in `src/lib/data/postgres/schema.ts`.
 - `mock_test_questions`: one row per question in a mock test. `position` keeps the order of the sections.
 - `clozes`, `mock_tests`, `user_cloze_attempts`, `user_mock_test_attempts`: same data as before, with mock test answers kept as JSON.
 
+## Rules that the database enforces
+- **Checks:** `kind_of_qn` and `role` only allow known values. Spelling questions have no options, and the rest have 4 different ones that include the answer.
+- **Triggers** (in `drizzle/0004_triggers.sql`, because Drizzle can't define them in the schema): a mock test must have exactly 32 questions, and an invite can't be for a registered email.
+- The 32 is also `MOCK_TEST_NUM_QUESTIONS` in `src/constants/quiz.ts`. To change it, add a migration too.
+
 ## Steps
 1. ~~**Separate the database code**~~ behind one interface in `src/lib/data`. `DATA_BACKEND=mongo|postgres` picks the version, with MongoDB as the default.
 2. ~~**Build the Postgres version**~~ with Drizzle. Each answer updates the counts and score in one transaction.
