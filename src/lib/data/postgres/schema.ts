@@ -15,6 +15,11 @@ import { USER_ROLE } from "@/constants/auth";
 import { NUM_MCQ_OPTIONS, QUESTION_KIND } from "@/constants/quiz";
 import type { Collections, MockTestUserDat, QuestionKind, UserRole } from "@/definitions";
 
+// Rules that span several rows or tables are triggers. Drizzle does not support these,
+// so they are only in drizzle/0004_triggers.sql:
+// - a mock test must have exactly 32 questions
+// - an invite cannot be for an email that is already registered
+
 // for check constraints, which cannot have query parameters
 const sqlList = (values: Record<string, string>) =>
    sql.raw(Object.values(values).map(value => `'${value}'`).join(", "));

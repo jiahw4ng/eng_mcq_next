@@ -1,0 +1,747 @@
+{
+  "id": "af1cd2f5-939c-4c95-b4ed-3fff0617e93b",
+  "prevId": "9be007e2-80ff-4c56-a4b9-d98aa97a5554",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.clozes": {
+      "name": "clozes",
+      "schema": "",
+      "columns": {
+        "qn_num": {
+          "name": "qn_num",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "passage": {
+          "name": "passage",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.invites": {
+      "name": "invites",
+      "schema": "",
+      "columns": {
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mcq_questions": {
+      "name": "mcq_questions",
+      "schema": "",
+      "columns": {
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qn_num": {
+          "name": "qn_num",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind_of_qn": {
+          "name": "kind_of_qn",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sentence": {
+          "name": "sentence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word_to_test": {
+          "name": "word_to_test",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "options": {
+          "name": "options",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correct_ans": {
+          "name": "correct_ans",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "root_word": {
+          "name": "root_word",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "def": {
+          "name": "def",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mcq_questions_category_question_categories_name_fk": {
+          "name": "mcq_questions_category_question_categories_name_fk",
+          "tableFrom": "mcq_questions",
+          "columnsFrom": [
+            "category"
+          ],
+          "tableTo": "question_categories",
+          "columnsTo": [
+            "name"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "mcq_questions_category_qn_num_pk": {
+          "name": "mcq_questions_category_qn_num_pk",
+          "columns": [
+            "category",
+            "qn_num"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "mcq_questions_kind_check": {
+          "name": "mcq_questions_kind_check",
+          "value": "\"mcq_questions\".\"kind_of_qn\" in ('meaning', 'spelling', 'definition', 'blank')"
+        },
+        "mcq_questions_options_check": {
+          "name": "mcq_questions_options_check",
+          "value": "\n      case when \"mcq_questions\".\"kind_of_qn\" = 'spelling' then \"mcq_questions\".\"options\" is null\n      else \"mcq_questions\".\"options\" is not null\n         and cardinality(\"mcq_questions\".\"options\") = 4\n         and array_position(\"mcq_questions\".\"options\", null) is null\n         and \"mcq_questions\".\"correct_ans\" = any(\"mcq_questions\".\"options\")\n         and \"mcq_questions\".\"options\"[1] not in (\"mcq_questions\".\"options\"[2], \"mcq_questions\".\"options\"[3], \"mcq_questions\".\"options\"[4])\n         and \"mcq_questions\".\"options\"[2] not in (\"mcq_questions\".\"options\"[3], \"mcq_questions\".\"options\"[4])\n         and \"mcq_questions\".\"options\"[3] <> \"mcq_questions\".\"options\"[4]\n      end\n   "
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.mock_test_questions": {
+      "name": "mock_test_questions",
+      "schema": "",
+      "columns": {
+        "mock_test_number": {
+          "name": "mock_test_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qn_num": {
+          "name": "qn_num",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mock_test_questions_mock_test_fk": {
+          "name": "mock_test_questions_mock_test_fk",
+          "tableFrom": "mock_test_questions",
+          "columnsFrom": [
+            "mock_test_number"
+          ],
+          "tableTo": "mock_tests",
+          "columnsTo": [
+            "mock_test_number"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "mock_test_questions_question_fk": {
+          "name": "mock_test_questions_question_fk",
+          "tableFrom": "mock_test_questions",
+          "columnsFrom": [
+            "category",
+            "qn_num"
+          ],
+          "tableTo": "mcq_questions",
+          "columnsTo": [
+            "category",
+            "qn_num"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "mock_test_questions_mock_test_number_position_pk": {
+          "name": "mock_test_questions_mock_test_number_position_pk",
+          "columns": [
+            "mock_test_number",
+            "position"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "mock_test_questions_question_unique": {
+          "name": "mock_test_questions_question_unique",
+          "columns": [
+            "mock_test_number",
+            "category",
+            "qn_num"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mock_tests": {
+      "name": "mock_tests",
+      "schema": "",
+      "columns": {
+        "mock_test_number": {
+          "name": "mock_test_number",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "cloze_num": {
+          "name": "cloze_num",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "mock_tests_cloze_num_clozes_qn_num_fk": {
+          "name": "mock_tests_cloze_num_clozes_qn_num_fk",
+          "tableFrom": "mock_tests",
+          "columnsFrom": [
+            "cloze_num"
+          ],
+          "tableTo": "clozes",
+          "columnsTo": [
+            "qn_num"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.question_categories": {
+      "name": "question_categories",
+      "schema": "",
+      "columns": {
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user_category_totals": {
+      "name": "user_category_totals",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "untracked_attempts": {
+          "name": "untracked_attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_category_totals_user_id_users_id_fk": {
+          "name": "user_category_totals_user_id_users_id_fk",
+          "tableFrom": "user_category_totals",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_category_totals_category_question_categories_name_fk": {
+          "name": "user_category_totals_category_question_categories_name_fk",
+          "tableFrom": "user_category_totals",
+          "columnsFrom": [
+            "category"
+          ],
+          "tableTo": "question_categories",
+          "columnsTo": [
+            "name"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_category_totals_user_id_category_pk": {
+          "name": "user_category_totals_user_id_category_pk",
+          "columns": [
+            "user_id",
+            "category"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_category_totals_attempts_check": {
+          "name": "user_category_totals_attempts_check",
+          "value": "\"user_category_totals\".\"untracked_attempts\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.user_cloze_attempts": {
+      "name": "user_cloze_attempts",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cloze_num": {
+          "name": "cloze_num",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "correct_blank_idxs": {
+          "name": "correct_blank_idxs",
+          "type": "integer[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_cloze_attempts_user_id_users_id_fk": {
+          "name": "user_cloze_attempts_user_id_users_id_fk",
+          "tableFrom": "user_cloze_attempts",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_cloze_attempts_cloze_num_clozes_qn_num_fk": {
+          "name": "user_cloze_attempts_cloze_num_clozes_qn_num_fk",
+          "tableFrom": "user_cloze_attempts",
+          "columnsFrom": [
+            "cloze_num"
+          ],
+          "tableTo": "clozes",
+          "columnsTo": [
+            "qn_num"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_cloze_attempts_user_id_cloze_num_pk": {
+          "name": "user_cloze_attempts_user_id_cloze_num_pk",
+          "columns": [
+            "user_id",
+            "cloze_num"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user_mcq_stats": {
+      "name": "user_mcq_stats",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "qn_num": {
+          "name": "qn_num",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "num_attempted": {
+          "name": "num_attempted",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "num_wrong": {
+          "name": "num_wrong",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_attempted_at": {
+          "name": "last_attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "done_in_random_round": {
+          "name": "done_in_random_round",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_mcq_stats_user_id_users_id_fk": {
+          "name": "user_mcq_stats_user_id_users_id_fk",
+          "tableFrom": "user_mcq_stats",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_mcq_stats_question_fk": {
+          "name": "user_mcq_stats_question_fk",
+          "tableFrom": "user_mcq_stats",
+          "columnsFrom": [
+            "category",
+            "qn_num"
+          ],
+          "tableTo": "mcq_questions",
+          "columnsTo": [
+            "category",
+            "qn_num"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_mcq_stats_user_id_category_qn_num_pk": {
+          "name": "user_mcq_stats_user_id_category_qn_num_pk",
+          "columns": [
+            "user_id",
+            "category",
+            "qn_num"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "user_mcq_stats_counts_check": {
+          "name": "user_mcq_stats_counts_check",
+          "value": "\"user_mcq_stats\".\"num_wrong\" between 0 and \"user_mcq_stats\".\"num_attempted\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.user_mock_test_attempts": {
+      "name": "user_mock_test_attempts",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mock_test_number": {
+          "name": "mock_test_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "score": {
+          "name": "score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attempted_at": {
+          "name": "attempted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wrong_questions": {
+          "name": "wrong_questions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cloze_answers": {
+          "name": "cloze_answers",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "user_mock_test_attempts_user_id_users_id_fk": {
+          "name": "user_mock_test_attempts_user_id_users_id_fk",
+          "tableFrom": "user_mock_test_attempts",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "user_mock_test_attempts_mock_test_fk": {
+          "name": "user_mock_test_attempts_mock_test_fk",
+          "tableFrom": "user_mock_test_attempts",
+          "columnsFrom": [
+            "mock_test_number"
+          ],
+          "tableTo": "mock_tests",
+          "columnsTo": [
+            "mock_test_number"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "user_mock_test_attempts_user_id_mock_test_number_pk": {
+          "name": "user_mock_test_attempts_user_id_mock_test_number_pk",
+          "columns": [
+            "user_id",
+            "mock_test_number"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "name": "users_id_seq",
+            "increment": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "startWith": "1",
+            "cache": "1",
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
+          }
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "is_suspended": {
+          "name": "is_suspended",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "psd_reset_token": {
+          "name": "psd_reset_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "psd_reset_token_expiry": {
+          "name": "psd_reset_token_expiry",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "score": {
+          "name": "score",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "columns": [
+            "email"
+          ],
+          "nullsNotDistinct": false
+        },
+        "users_psd_reset_token_unique": {
+          "name": "users_psd_reset_token_unique",
+          "columns": [
+            "psd_reset_token"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "users_role_check": {
+          "name": "users_role_check",
+          "value": "\"users\".\"role\" in ('user', 'admin')"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}
