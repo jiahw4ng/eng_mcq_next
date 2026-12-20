@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import QuestionApp from "@/components/question/QuestionApp";
-import { QN_COL_DATA } from "@/constants/collections";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
+import { fetchQuestionCategories } from "@/lib/data/category-queries";
 
 export default async function RedoWrongQuestionsPage({ params }: { params: Promise<{ col: Collections }> }) {
    const user = await checkAuthForRoute();
@@ -12,11 +12,14 @@ export default async function RedoWrongQuestionsPage({ params }: { params: Promi
    const wrongQnNums = user.qnData[col]?.wrongQnNums ?? [];
    if (wrongQnNums.length === 0) notFound();
 
+   const categories = await fetchQuestionCategories();
+
    return (
       <QuestionApp
-         title={`${QN_COL_DATA[col].categoryName} - Redo Wrong Questions`}
+         title={`${categories[col].displayName} - Redo Wrong Questions`}
          qnNumArray={wrongQnNums}
          collection={col}
+         categories={categories}
          isRedoWrongQns
       />
    );

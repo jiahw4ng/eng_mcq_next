@@ -2,7 +2,7 @@
 
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
-import type { Collections } from "@/definitions";
+import type { Collections, QuestionCategories } from "@/definitions";
 import PageHeading from "../common/PageHeading";
 import QuestionEndUI from "./QuestionEndUI";
 import QuestionLeftUI from "./QuestionLeftUI";
@@ -14,6 +14,7 @@ type QuestionAppProps = {
    title: string;
    qnNumArray: number[];
    collection: Collections;
+   categories: QuestionCategories;
    // null if the user's answers should not be saved
    email?: string | null;
    nextSetNum?: number | null;
@@ -25,6 +26,7 @@ export default function QuestionApp({
    title,
    qnNumArray,
    collection,
+   categories,
    email = null,
    nextSetNum = null,
    isThisSetRandom = false,
@@ -37,6 +39,7 @@ export default function QuestionApp({
             <QuestionProvider
                qnNumArray={qnNumArray}
                collection={collection}
+               categories={categories}
                email={email}
                isRedoWrongQns={isRedoWrongQns}
                isThisSetRandom={isThisSetRandom}

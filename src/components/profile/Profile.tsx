@@ -7,13 +7,16 @@ import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import { CLOZE_NUM_BLANKS, MOCK_TEST_MAX_SCORE } from "@/constants/quiz";
 import { clozePath, mockTestPath } from "@/constants/routes";
-import type { UserProfileDocument } from "@/definitions";
+import type { QuestionCategories, UserProfileDocument } from "@/definitions";
 import AccountDetails from "./AccountDetails";
 import AttemptsTable from "./AttemptsTable";
 import EraseDataButton from "./EraseDataButton";
 import QuestionStats from "./QuestionStats";
 
-export default function Profile({ user }: { user: UserProfileDocument }) {
+export default function Profile({ user, categories }: {
+   user: UserProfileDocument;
+   categories: QuestionCategories;
+}) {
    const { qnData, clozeData, mockTestData, email } = user;
 
    const clozeAttempts = clozeData.map(({ qnNum, correctAns }) => ({
@@ -34,7 +37,7 @@ export default function Profile({ user }: { user: UserProfileDocument }) {
             <Col xl={8} lg={10} className="mx-auto">
                <Accordion alwaysOpen className="shadow-lg">
                   <StatsSection title="Questions">
-                     <QuestionStats qnData={qnData}/>
+                     <QuestionStats qnData={qnData} categories={categories}/>
                   </StatsSection>
                   <StatsSection title="Clozes">
                      <AttemptsTable

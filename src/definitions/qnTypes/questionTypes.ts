@@ -4,6 +4,15 @@ import type { ValueOf } from "../utilTypes";
 
 export type Collections = (typeof QUESTION_COLLECTIONS)[number];
 
+export type QuestionCategory = {
+   // shown to users, eg. "GEP Vocab MCQ"
+   displayName: string;
+   // number of questions in each set
+   setSize: number;
+};
+
+export type QuestionCategories = Record<Collections, QuestionCategory>;
+
 export type QuestionKind = ValueOf<typeof QUESTION_KIND>;
 
 export type Question = {
@@ -24,6 +33,7 @@ export type QuestionsByCollection = Partial<Record<Collections, Question[]>>;
 export type QuestionContextVal = {
    // the category of the question set
    collection: Collections,
+   categories: QuestionCategories,
    // the question being shown, or null while it is being fetched
    qnObj: Question | null,
 

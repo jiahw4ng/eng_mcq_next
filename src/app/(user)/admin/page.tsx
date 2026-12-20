@@ -8,6 +8,7 @@ import PageHeading from "@/components/common/PageHeading";
 import { ROUTES } from "@/constants/routes";
 import { checkAdminForRoute } from "@/lib/auth/checkAuthForRoute";
 import { fetchAllUsers } from "@/lib/data/admin-server-actions";
+import { fetchQuestionCategories } from "@/lib/data/category-queries";
 import { isActionError } from "@/lib/utils/actionResult";
 
 export default async function AdminHomePage() {
@@ -27,9 +28,11 @@ async function AllUsers() {
    const users = await fetchAllUsers();
    if (isActionError(users)) return <ErrorAlert message={users.error}/>;
 
+   const categories = await fetchQuestionCategories();
+
    return (
       <>
-         <UsersTable users={users}/>
+         <UsersTable users={users} categories={categories}/>
          <div className="my-3 text-center">
             <Link href={ROUTES.adminInvites} className="btn btn-lg btn-success w-50">Unregistered Users</Link>
          </div>

@@ -9,7 +9,6 @@ import Card from "react-bootstrap/Card";
 import Col from "react-bootstrap/Col";
 import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
-import { QN_COL_DATA } from "@/constants/collections";
 import { questionSetPath, ROUTES } from "@/constants/routes";
 import { isDemoCollection } from "@/lib/questions/questionSets";
 import { toPercent } from "@/lib/utils/numbers";
@@ -63,11 +62,11 @@ export default function QuestionEndUI({ nextSetNum, isThisSetRandom }: {
 }
 
 function CompletionMessage() {
-   const { collection, setInfo: { isRedoWrongQns } } = useQuestionContext();
+   const { collection, categories, setInfo: { isRedoWrongQns } } = useQuestionContext();
 
    const getMessage = () => {
       if (isDemoCollection(collection)) return "You completed the demo questions";
-      if (isRedoWrongQns) return `You finished a review of wrong questions for ${QN_COL_DATA[collection].categoryName}`;
+      if (isRedoWrongQns) return `You finished a review of wrong questions for ${categories[collection].displayName}`;
 
       return "You completed this set";
    };

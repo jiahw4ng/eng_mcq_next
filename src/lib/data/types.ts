@@ -4,6 +4,7 @@ import type {
    MockTestUserDat,
    MTDataType,
    Question,
+   QuestionCategories,
    UserAuthDocument,
    UserInviteDocument,
    UserProfileDocument,
@@ -65,6 +66,7 @@ export type DataStore = {
    deleteMockTestAttempt(email: string, mockTestNumber: number): Promise<boolean>;
 
    // ===== questions, clozes and mock tests =====
+   findQuestionCategories(): Promise<QuestionCategories>;
    findQuestions(collection: Collections, qnNums: number[]): Promise<Question[]>;
    countQuestions(collection: Collections): Promise<number>;
    findCloze(qnNum: number): Promise<Cloze | null>;

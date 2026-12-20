@@ -3,9 +3,9 @@
 import sumBy from "lodash/sumBy";
 import Link from "next/link";
 import Table from "react-bootstrap/Table";
-import { QN_COL_DATA, QUESTION_COLLECTIONS } from "@/constants/collections";
+import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import { redoQuestionsPath, wrongQuestionsPath } from "@/constants/routes";
-import type { Collections, UserProfileDocument } from "@/definitions";
+import type { Collections, QuestionCategories, UserProfileDocument } from "@/definitions";
 import { toPercent } from "@/lib/utils/numbers";
 
 type CollectionStats = {
@@ -14,7 +14,10 @@ type CollectionStats = {
    numWrong: number;
 };
 
-export default function QuestionStats({ qnData }: { qnData: UserProfileDocument["qnData"] }) {
+export default function QuestionStats({ qnData, categories }: {
+   qnData: UserProfileDocument["qnData"];
+   categories: QuestionCategories;
+}) {
    const attemptedCollections = getAttemptedCollections(qnData);
 
    if (attemptedCollections.length === 0) {
@@ -36,7 +39,13 @@ export default function QuestionStats({ qnData }: { qnData: UserProfileDocument[
             </tr>
          </thead>
          <tbody>
-            {attemptedCollections.map(stats => <CollectionRow key={stats.collection} stats={stats}/>)}
+            {attemptedCollections.map(stats => (
+               <CollectionRow
+                  key={stats.collection}
+                  stats={stats}
+                  displayName={categories[stats.collection].displayName}
+               />
+            ))}
             <tr>
                <td colSpan={5} className="text-center">
                   Overall score:&nbsp;
@@ -60,10 +69,13 @@ function getAttemptedCollections(qnData: UserProfileDocument["qnData"]): Collect
       .filter(({ numAttempted }) => numAttempted > 0);
 }
 
-function CollectionRow({ stats: { collection, numAttempted, numWrong } }: { stats: CollectionStats }) {
+function CollectionRow({ stats: { collection, numAttempted, numWrong }, displayName }: {
+   stats: CollectionStats;
+   displayName: string;
+}) {
    return (
       <tr>
-         <td>{QN_COL_DATA[collection].categoryName}</td>
+         <td>{displayName}</td>
          <td className="text-center">{numAttempted - numWrong}</td>
          <td className="text-center">{numAttempted}</td>
          {numWrong > 0

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { UNEXPECTED_ERROR_MESSAGE } from "@/constants/messages";
 import { POINTS_PER_CORRECT_ANSWER } from "@/constants/quiz";
-import type { Collections, Question, QuestionContextVal } from "@/definitions";
+import type { Collections, Question, QuestionCategories, QuestionContextVal } from "@/definitions";
 import { fetchQuestions } from "@/lib/data/question-server-actions";
 import { fetchUserProfile, saveUserQuestionAttempt } from "@/lib/data/user-server-actions";
 import { isDemoCollection } from "@/lib/questions/questionSets";
@@ -22,6 +22,7 @@ export { useQuestionContext };
 
 export function QuestionProvider({
    collection,
+   categories,
    qnNumArray,
    email,
    isRedoWrongQns,
@@ -29,6 +30,7 @@ export function QuestionProvider({
    children,
 }: {
    collection: Collections;
+   categories: QuestionCategories;
    qnNumArray: number[];
    email: string | null;
    isRedoWrongQns: boolean;
@@ -134,6 +136,7 @@ export function QuestionProvider({
       <QuestionContextProvider
          value={{
             collection,
+            categories,
             qnObj,
             setInfo: {
                numQnsInSet: qnNumArray.length,

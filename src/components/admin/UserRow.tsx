@@ -4,15 +4,22 @@ import sortBy from "lodash/sortBy";
 import { DateTime } from "luxon";
 import Button from "react-bootstrap/Button";
 import { USER_ROLE } from "@/constants/auth";
-import { QN_COL_DATA, QUESTION_COLLECTIONS } from "@/constants/collections";
+import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import { CLOZE_NUM_BLANKS, MOCK_TEST_MAX_SCORE } from "@/constants/quiz";
-import type { ClozeUserDat, MockTestUserDat, UserProfileDocument, UserWithProfile } from "@/definitions";
+import type {
+   ClozeUserDat,
+   MockTestUserDat,
+   QuestionCategories,
+   UserProfileDocument,
+   UserWithProfile,
+} from "@/definitions";
 import { setUserSuspended } from "@/lib/data/admin-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 
-export default function UserRow({ rowNum, user: { auth, profile }, onDelete }: {
+export default function UserRow({ rowNum, user: { auth, profile }, categories, onDelete }: {
    rowNum: number;
    user: UserWithProfile;
+   categories: QuestionCategories;
    onDelete: (email: string) => void;
 }) {
    const { email, passwordHash, role, dateCreated, isSuspended } = auth;
@@ -27,7 +34,7 @@ export default function UserRow({ rowNum, user: { auth, profile }, onDelete }: {
             <span className={role === USER_ROLE.admin ? "text-primary fw-bold" : ""}>{role}</span>
          </td>
          <td>{DateTime.fromISO(dateCreated).toISODate()}</td>
-         <td><QuestionScores qnData={qnData}/></td>
+         <td><QuestionScores qnData={qnData} categories={categories}/></td>
          <td><ClozeScores clozeData={clozeData}/></td>
          <td><MockTestScores mockTestData={mockTestData}/></td>
          <td>{score}</td>
@@ -47,14 +54,17 @@ function previewHash(passwordHash: string): string {
    return `${passwordHash.slice(prefixLength, prefixLength + previewLength)}...`;
 }
 
-function QuestionScores({ qnData }: { qnData: UserProfileDocument["qnData"] }) {
+function QuestionScores({ qnData, categories }: {
+   qnData: UserProfileDocument["qnData"];
+   categories: QuestionCategories;
+}) {
    return QUESTION_COLLECTIONS.map(collection => {
       const { numQnsAttempted, wrongQnNums } = qnData[collection];
       const numCorrect = numQnsAttempted - wrongQnNums.length;
 
       return (
          <div key={collection}>
-            {`${QN_COL_DATA[collection].categoryName}: ${numCorrect} / ${numQnsAttempted}`}
+            {`${categories[collection].displayName}: ${numCorrect} / ${numQnsAttempted}`}
          </div>
       );
    });

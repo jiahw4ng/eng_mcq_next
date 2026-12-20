@@ -6,6 +6,7 @@ import type {
    MockTestUserDat,
    MTDataType,
    QnCollectionUserDat,
+   QuestionCategories,
    UserAuthDocument,
    UserInviteDocument,
    UserProfileDocument,
@@ -18,6 +19,7 @@ import {
    mcqQuestions,
    mockTestQuestions,
    mockTests,
+   questionCategories,
    userClozeAttempts,
    userMcqStats,
    userMockTestAttempts,
@@ -242,6 +244,18 @@ export const postgresStore: DataStore = withoutQueryDetailsInErrors({
    },
 
    // ===== questions, clozes and mock tests =====
+
+   async findQuestionCategories() {
+      const rows = await db.select().from(questionCategories);
+      const categories = Object.fromEntries(
+         rows.map(({ name, displayName, setSize }) => [name, { displayName, setSize }])
+      ) as QuestionCategories;
+
+      const missing = QUESTION_COLLECTIONS.filter(collection => !categories[collection]);
+      if (missing.length > 0) throw new Error(`Missing question categories: ${missing.join(", ")}`);
+
+      return categories;
+   },
 
    async findQuestions(collection, qnNums) {
       return db

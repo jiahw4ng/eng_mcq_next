@@ -6,11 +6,12 @@ import Row from "react-bootstrap/Row";
 import Skeleton from "react-loading-skeleton";
 import ErrorAlert from "@/components/common/ErrorAlert";
 import PageHeading from "@/components/common/PageHeading";
-import { PRACTICE_COLLECTIONS, QN_COL_DATA } from "@/constants/collections";
+import { PRACTICE_COLLECTIONS } from "@/constants/collections";
 import { SPECIAL_SET } from "@/constants/quiz";
 import { questionSetPath } from "@/constants/routes";
-import type { Collections } from "@/definitions";
+import type { Collections, QuestionCategory } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
+import { fetchQuestionCategories } from "@/lib/data/category-queries";
 import { fetchNumQuestions } from "@/lib/data/question-server-actions";
 import { getNumSets, getRandomSetCandidates, getSetBounds } from "@/lib/questions/questionSets";
 import { isActionError } from "@/lib/utils/actionResult";
@@ -20,6 +21,7 @@ export const dynamic = "force-dynamic";
 
 export default async function QuestionsHomePage() {
    const { qnData } = await checkAuthForRoute();
+   const categories = await fetchQuestionCategories();
 
    return (
       <Container>
@@ -31,6 +33,7 @@ export default async function QuestionsHomePage() {
                   <Suspense fallback={<Skeleton height={200}/>}>
                      <QuestionSetLinks
                         collection={collection}
+                        category={categories[collection]}
                         randomDoneQnNums={qnData[collection].randomDoneQnNums}
                      />
                   </Suspense>
@@ -41,20 +44,21 @@ export default async function QuestionsHomePage() {
    );
 }
 
-async function QuestionSetLinks({ collection, randomDoneQnNums }: {
+async function QuestionSetLinks({ collection, category, randomDoneQnNums }: {
    collection: Collections;
+   category: QuestionCategory;
    randomDoneQnNums: number[];
 }) {
-   const { setSize, categoryName } = QN_COL_DATA[collection];
+   const { setSize, displayName } = category;
 
    const totalNumQns = await fetchNumQuestions(collection);
-   if (isActionError(totalNumQns)) return <ErrorAlert message={`Unable to load ${categoryName} sets.`}/>;
+   if (isActionError(totalNumQns)) return <ErrorAlert message={`Unable to load ${displayName} sets.`}/>;
 
    const numRandomQns = Math.min(getRandomSetCandidates(totalNumQns, randomDoneQnNums).length, setSize);
 
    return (
       <div className="card h-100 bg-light border-0 shadow">
-         <div className="card-header">{categoryName}</div>
+         <div className="card-header">{displayName}</div>
          <div className="card-body">
             <ul>
                {oneTo(getNumSets(totalNumQns, setSize)).map(setNum => {

@@ -6,10 +6,10 @@ import Container from "react-bootstrap/Container";
 import Skeleton from "react-loading-skeleton";
 import PageHeading from "@/components/common/PageHeading";
 import QuestionPaginatedExplanation from "@/components/question/QuestionPaginatedExplanation";
-import { QN_COL_DATA } from "@/constants/collections";
 import { redoQuestionsPath } from "@/constants/routes";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
+import { fetchQuestionCategories } from "@/lib/data/category-queries";
 import { fetchQuestions } from "@/lib/data/question-server-actions";
 import { isActionError } from "@/lib/utils/actionResult";
 
@@ -23,9 +23,11 @@ export default async function WrongQuestionsPage({ params }: { params: Promise<{
    const wrongQnNums = user.qnData[col]?.wrongQnNums ?? [];
    if (wrongQnNums.length === 0) notFound();
 
+   const categories = await fetchQuestionCategories();
+
    return (
       <Container>
-         <PageHeading>{QN_COL_DATA[col].categoryName}: Incorrect Questions</PageHeading>
+         <PageHeading>{categories[col].displayName}: Incorrect Questions</PageHeading>
 
          <Suspense fallback={<Skeleton height={40}/>}>
             <WrongQuestions wrongQnNums={wrongQnNums} collection={col}/>

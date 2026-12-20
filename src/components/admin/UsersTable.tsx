@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Table from "react-bootstrap/Table";
 import toast from "react-hot-toast";
-import type { UserWithProfile } from "@/definitions";
+import type { QuestionCategories, UserWithProfile } from "@/definitions";
 import { deleteUser } from "@/lib/data/admin-server-actions";
 import { toastActionResult } from "@/lib/utils/toastActionResult";
 import ConfirmModal from "../common/ConfirmModal";
@@ -23,7 +23,10 @@ const COLUMN_HEADINGS = [
    "Delete",
 ];
 
-export default function UsersTable({ users }: { users: UserWithProfile[] }) {
+export default function UsersTable({ users, categories }: {
+   users: UserWithProfile[];
+   categories: QuestionCategories;
+}) {
    const [emailToDelete, setEmailToDelete] = useState<string | null>(null);
 
    function confirmDelete() {
@@ -53,6 +56,7 @@ export default function UsersTable({ users }: { users: UserWithProfile[] }) {
                         key={user.auth.email}
                         rowNum={idx + 1}
                         user={user}
+                        categories={categories}
                         onDelete={setEmailToDelete}
                      />
                   ))}

@@ -26,13 +26,13 @@ export default function QuestionLeftUI() {
 }
 
 function SentenceCard() {
-   const { collection, qnObj, setInfo: { currQnNum } } = useQuestionContext();
+   const { collection, categories, qnObj, setInfo: { currQnNum } } = useQuestionContext();
 
    return (
       <Card className="mb-3 shadow border-0">
          {qnObj && isDemoCollection(collection) &&
             <Card.Header>
-               <small>From {getDemoQnCategoryName(qnObj.qnNum)}</small>
+               <small>From {getDemoQnCategoryName(qnObj.qnNum, categories)}</small>
             </Card.Header>
          }
          <Card.Body>

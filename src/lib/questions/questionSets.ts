@@ -1,9 +1,9 @@
 import difference from "lodash/difference";
 import sampleSize from "lodash/sampleSize";
 import shuffle from "lodash/shuffle";
-import { DEMO_COLLECTION, PRACTICE_COLLECTIONS, QN_COL_DATA } from "@/constants/collections";
+import { DEMO_COLLECTION, PRACTICE_COLLECTIONS } from "@/constants/collections";
 import { SPECIAL_SET } from "@/constants/quiz";
-import type { Collections } from "@/definitions";
+import type { Collections, QuestionCategories, QuestionCategory } from "@/definitions";
 import { oneTo } from "../utils/numbers";
 
 const DEMO_QNS_PER_COLLECTION = 5;
@@ -37,24 +37,23 @@ export function getRandomSetCandidates(totalNumQns: number, randomDoneQnNums: nu
 
 // returns null if there is no such set
 export function getQuestionSet(
-   collection: Collections,
+   { displayName, setSize }: QuestionCategory,
    setParam: string,
    totalNumQns: number,
    randomDoneQnNums: number[]
 ): QuestionSet | null {
-   const { setSize, categoryName } = QN_COL_DATA[collection];
    const allQnNums = oneTo(totalNumQns);
 
    if (setParam === SPECIAL_SET.random) {
       return {
-         title: `${categoryName} - Random`,
+         title: `${displayName} - Random`,
          qnNums: sampleSize(getRandomSetCandidates(totalNumQns, randomDoneQnNums), setSize),
          nextSetNum: null,
       };
    }
 
    if (setParam === SPECIAL_SET.inOrder) {
-      return { title: `${categoryName} - In Order`, qnNums: allQnNums, nextSetNum: null };
+      return { title: `${displayName} - In Order`, qnNums: allQnNums, nextSetNum: null };
    }
 
    const setNum = parseInt(setParam, 10);
@@ -65,18 +64,18 @@ export function getQuestionSet(
    const { firstQnNum, lastQnNum } = getSetBounds(setNum, setSize, totalNumQns);
 
    return {
-      title: `${categoryName} - Set ${setNum}`,
+      title: `${displayName} - Set ${setNum}`,
       qnNums: shuffle(allQnNums.slice(firstQnNum - 1, lastQnNum)),
       nextSetNum: setNum === numSets ? null : setNum + 1,
    };
 }
 
 // the demo has 5 questions from each practice collection, in order
-export function getDemoQnCategoryName(qnNum: number): string {
+export function getDemoQnCategoryName(qnNum: number, categories: QuestionCategories): string {
    const collectionIdx = Math.floor((qnNum - 1) / DEMO_QNS_PER_COLLECTION);
    const collection = PRACTICE_COLLECTIONS[collectionIdx] ?? PRACTICE_COLLECTIONS[0];
 
-   return QN_COL_DATA[collection].categoryName;
+   return categories[collection].displayName;
 }
 
 export const isDemoCollection = (collection: Collections) => collection === DEMO_COLLECTION;
