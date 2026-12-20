@@ -1,8 +1,9 @@
 import type { DataStore } from "./types";
 
-// imported only when used, so that the app only needs the URL of the database it uses
+// imported only when used, so that the app does not need the URL of the other database
 const LOAD_STORE: Record<string, () => Promise<DataStore>> = {
    mongo: async () => (await import("./mongo/store")).mongoStore,
+   postgres: async () => (await import("./postgres/store")).postgresStore,
 };
 
 const DEFAULT_BACKEND = "mongo";
