@@ -31,6 +31,8 @@ export type QuestionContextVal = {
       // current question number (whether attempted or not)
       currQnNum: number,
       hasReachedEnd: boolean,
+      // when the last question was completed, or null if the set is unfinished
+      finishedAt: Date | null,
       isRedoWrongQns: boolean,
    },
 

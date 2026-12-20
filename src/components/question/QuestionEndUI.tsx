@@ -1,6 +1,7 @@
 "use client";
 
 import { BookText, CircleCheckBig, Lightbulb } from "lucide-react";
+import { DateTime } from "luxon";
 import Link from "next/link";
 import React, { useState } from "react";
 import Button from "react-bootstrap/Button";
@@ -28,7 +29,10 @@ export default function QuestionEndUI({ nextSetNum, isThisSetRandom }: {
             <div className="vstack gap-4 p-3">
                <CircleCheckBig size={48} className="text-primary mx-auto"/>
 
-               <CompletionMessage/>
+               <div className="text-center">
+                  <CompletionMessage/>
+                  <FinishTime/>
+               </div>
 
                <div className="d-flex justify-content-center hstack gap-3">
                   <Button variant="danger" onClick={redoSet}>Redo This Set</Button>
@@ -68,7 +72,18 @@ function CompletionMessage() {
       return "You completed this set";
    };
 
-   return <h4 className="text-center">{getMessage()}</h4>;
+   return <h4>{getMessage()}</h4>;
+}
+
+function FinishTime() {
+   const { setInfo: { finishedAt } } = useQuestionContext();
+   if (!finishedAt) return null;
+
+   return (
+      <small className="text-secondary">
+         Finished on {DateTime.fromJSDate(finishedAt).toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)}
+      </small>
+   );
 }
 
 function ContinueLink({ nextSetNum }: { nextSetNum: number | null }) {

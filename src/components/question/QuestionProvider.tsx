@@ -35,6 +35,7 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
    const [numAttempted, setNumAttempted] = useState(0);
    const [userPoints, setUserPoints] = useState<number | null>(null);
    const [wronglyAnswered, setWronglyAnswered] = useState<Question[]>([]);
+   const [finishedAt, setFinishedAt] = useState<Date | null>(null);
 
    const hasReachedEnd = qnSequence.length === 0;
 
@@ -100,6 +101,9 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
    }
 
    function handleNextQnBtnClick() {
+      const isLastQn = qnSequence.length === 1;
+      if (isLastQn) setFinishedAt(new Date());
+
       setQnObj(null);
       setIsCorrect(null);
       setQnSequence(prev => prev.slice(1));
@@ -111,6 +115,7 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
       setNumCorrect(0);
       setIsCorrect(null);
       setQnObj(null);
+      setFinishedAt(null);
       setQnSequence(qnNumArray);
       toast.success("Questions reset");
    }
@@ -124,6 +129,7 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
                numQnsInSet: qnNumArray.length,
                currQnNum: qnNumArray.length - qnSequence.length + 1,
                hasReachedEnd,
+               finishedAt,
                isRedoWrongQns,
             },
             userInfo: { userPoints, numCorrect, numAttempted, isCorrect, wronglyAnswered },
