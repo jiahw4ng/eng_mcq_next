@@ -18,18 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # `next build` prerenders pages that query the database, so give it empty
-    # throwaway databases instead of real credentials.
+    # `next build` prerenders pages that query the database, so give it an empty
+    # throwaway database instead of real credentials.
     services:
-      mongodb:
-        image: mongo:8
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
       postgres:
         image: postgres:18
         env:
@@ -44,7 +35,6 @@ jobs:
 
     # Placeholders only: the app throws if these are unset.
     env:
-      MONGODB_URI: mongodb://127.0.0.1:27017
       DATABASE_URL: postgres://postgres:ci-placeholder@127.0.0.1:5432/postgres
       AUTH_SECRET: ci-placeholder
       NEXT_PUBLIC_BASE_URL: http://localhost:3000
@@ -79,12 +69,4 @@ jobs:
 
       - run: yarn db:migrate
 
-      - name: Build with MongoDB
-        run: yarn build
-        env:
-          DATA_BACKEND: mongo
-
-      - name: Build with Postgres
-        run: yarn build
-        env:
-          DATA_BACKEND: postgres
+      - run: yarn build
