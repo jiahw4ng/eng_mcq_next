@@ -17,14 +17,14 @@ The database is Postgres on [Neon](https://neon.com), in Singapore.
 The schema is in `src/lib/data/postgres/schema.ts`.
 - `users`: login and profile documents merged, including score. `invites` stays separate.
 - `question_categories`: the allowed categories, like an enum. To add one, add it to `QUESTION_COLLECTIONS` and insert it in a new migration.
-- `mcq_questions`: every category in one table, keyed on `category` + `qn_num`.
+- `mcq_questions`: every category in one table, keyed on `category` + `qn_num`. `type` in MongoDB is `type_of_word_tested` here.
 - `user_mcq_stats`: one row per user and question, with `num_attempted`, `num_wrong`, `last_attempted_at` and `done_in_random_round`.
 - `user_category_totals`: old attempts that can't be tied to a question, so profile totals stay the same.
 - `mock_test_questions`: one row per question in a mock test. `position` keeps the order of the sections.
 - `clozes`, `mock_tests`, `user_cloze_attempts`, `user_mock_test_attempts`: same data as before, with mock test answers kept as JSON.
 
 ## Rules that the database enforces
-- **Checks:** `kind_of_qn` and `role` only allow known values. Spelling questions have no options, and the rest have 4 different ones that include the answer.
+- **Checks:** `kind_of_qn` and `role` only allow known values. `type_of_word_tested` cannot be blank. Spelling questions have no options, and the rest have 4 different ones that include the answer.
 - **Triggers** (in `drizzle/0004_triggers.sql`, because Drizzle can't define them in the schema): a mock test must have exactly 32 questions, and an invite can't be for a registered email.
 - The 32 is also `MOCK_TEST_NUM_QUESTIONS` in `src/constants/quiz.ts`. To change it, add a migration too.
 
