@@ -30,7 +30,13 @@ const sqlList = (values: Record<string, string>) =>
 // and insert it here in a new migration. Tables that refer to a question are covered by mcq_questions
 export const questionCategories = pgTable("question_categories", {
    name: text().$type<Collections>().primaryKey(),
-});
+   // shown to users, eg. "GEP Vocab MCQ"
+   displayName: text("display_name").notNull(),
+   // number of questions in each set
+   setSize: integer("set_size").notNull(),
+}, table => [
+   check("question_categories_set_size_check", sql`${table.setSize} > 0`),
+]);
 
 export const mcqQuestions = pgTable("mcq_questions", {
    category: text().$type<Collections>().notNull().references(() => questionCategories.name),
