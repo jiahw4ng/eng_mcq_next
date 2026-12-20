@@ -1,12 +1,10 @@
 "use server";
 
-import { z } from "zod";
 import { DEMO_CLOZE_NUM } from "@/constants/quiz";
 import type { ActionResult, Cloze } from "@/definitions";
 import { requireSession } from "../auth/guards";
-import { ClozeSchema } from "../zod/qns-cloze-schemas";
-import { getClozeCollection, WITHOUT_ID } from "./mongo/collections";
-import { parseDocument, runAction } from "./runAction";
+import { getDataStore } from "./index";
+import { runAction } from "./runAction";
 
 export async function fetchCloze(qnNum: number): Promise<ActionResult<Cloze>> {
    const options = { failureMessage: `Unable to fetch cloze Q${qnNum} from database` };
@@ -14,11 +12,11 @@ export async function fetchCloze(qnNum: number): Promise<ActionResult<Cloze>> {
    return runAction(options, async () => {
       if (qnNum !== DEMO_CLOZE_NUM) await requireSession();
 
-      const clozes = await getClozeCollection();
-      const cloze = await clozes.findOne({ qnNum }, WITHOUT_ID);
+      const store = await getDataStore();
+      const cloze = await store.findCloze(qnNum);
       if (!cloze) throw new Error(`Cannot find cloze Q${qnNum}`);
 
-      return parseDocument(ClozeSchema, cloze);
+      return cloze;
    });
 }
 
@@ -28,10 +26,8 @@ export async function fetchAllClozes(): Promise<ActionResult<Cloze[]>> {
    return runAction(options, async () => {
       await requireSession();
 
-      const clozes = await getClozeCollection();
-      const documents = await clozes.find({}, WITHOUT_ID).toArray();
-
-      return parseDocument(z.array(ClozeSchema), documents);
+      const store = await getDataStore();
+      return store.findAllClozes();
    });
 }
 
@@ -39,7 +35,7 @@ export async function fetchNumClozes(): Promise<ActionResult<number>> {
    const options = { failureMessage: "Unable to fetch number of cloze questions from database" };
 
    return runAction(options, async () => {
-      const clozes = await getClozeCollection();
-      return clozes.countDocuments();
+      const store = await getDataStore();
+      return store.countClozes();
    });
 }

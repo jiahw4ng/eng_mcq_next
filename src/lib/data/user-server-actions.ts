@@ -1,6 +1,5 @@
 "use server";
 
-import type { UpdateFilter } from "mongodb";
 import { POINTS_PER_CORRECT_ANSWER } from "@/constants/quiz";
 import type {
    ActionResult,
@@ -11,9 +10,9 @@ import type {
 } from "@/definitions";
 import { requireOwnSession } from "../auth/guards";
 import { isActionError } from "../utils/actionResult";
-import { UserAuthDataSchema, UserProfileDataSchema } from "../zod/user-data-schemas";
-import { getQuestionCollection, getUserCollections, WITHOUT_ID } from "./mongo/collections";
-import { parseDocument, runAction } from "./runAction";
+import { getDataStore } from "./index";
+import { runAction } from "./runAction";
+import type { DataStore } from "./types";
 
 const USER_NOT_FOUND_MESSAGE = "User data not found";
 
@@ -21,11 +20,11 @@ export async function fetchUserAuth(email: string): Promise<ActionResult<UserAut
    return runAction({ failureMessage: `Unable to fetch user ${email}` }, async () => {
       await requireOwnSession(email);
 
-      const { userAuths } = await getUserCollections();
-      const userAuth = await userAuths.findOne({ email }, WITHOUT_ID);
+      const store = await getDataStore();
+      const userAuth = await store.findUserAuth(email);
       if (!userAuth) throw new Error(USER_NOT_FOUND_MESSAGE);
 
-      return parseDocument(UserAuthDataSchema, userAuth);
+      return userAuth;
    });
 }
 
@@ -33,11 +32,11 @@ export async function fetchUserProfile(email: string): Promise<ActionResult<User
    return runAction({ failureMessage: `Unable to fetch user ${email}` }, async () => {
       await requireOwnSession(email);
 
-      const { userProfiles } = await getUserCollections();
-      const userProfile = await userProfiles.findOne({ email }, WITHOUT_ID);
+      const store = await getDataStore();
+      const userProfile = await store.findUserProfile(email);
       if (!userProfile) throw new Error(USER_NOT_FOUND_MESSAGE);
 
-      return parseDocument(UserProfileDataSchema, userProfile);
+      return userProfile;
    });
 }
 
@@ -48,36 +47,24 @@ export async function saveUserQuestionAttempt({ email, collection, qnNum, isCorr
    isCorrect: boolean
    isRandomSet: boolean
 }): Promise<ActionResult> {
-   const result = await updateUserProfile(email, "question", {
-      $inc: {
-         [`qnData.${collection}.numQnsAttempted`]: 1,
-         score: isCorrect ? POINTS_PER_CORRECT_ANSWER : 0,
-      },
-      $addToSet: {
-         ...(!isCorrect && { [`qnData.${collection}.wrongQnNums`]: qnNum }),
-         ...(isRandomSet && { [`qnData.${collection}.randomDoneQnNums`]: qnNum }),
-      },
-   });
+   const points = isCorrect ? POINTS_PER_CORRECT_ANSWER : 0;
+
+   const result = await updateUserProgress(email, "question", store =>
+      store.saveQuestionAttempt({ email, collection, qnNum, isCorrect, isRandomSet, points })
+   );
 
    if (isRandomSet && !isActionError(result)) await restartRandomRoundIfComplete(email, collection);
 
    return result;
 }
 
-// lets random sets pick from every question again, once the user has done all of them.
-// failing to do so is only logged, since the attempt itself was saved.
+// failing to do so is only logged, since the attempt itself was saved
 async function restartRandomRoundIfComplete(email: string, collection: Collections) {
    const options = { failureMessage: `Unable to restart random ${collection} questions for ${email}` };
 
    await runAction(options, async () => {
-      const questions = await getQuestionCollection(collection);
-      const totalNumQns = await questions.countDocuments();
-
-      const doneQnNumsField = `qnData.${collection}.randomDoneQnNums`;
-      const hasDoneEveryQn = { [`${doneQnNumsField}.${totalNumQns - 1}`]: { $exists: true } };
-
-      const { userProfiles } = await getUserCollections();
-      await userProfiles.updateOne({ email, ...hasDoneEveryQn }, { $set: { [doneQnNumsField]: [] } });
+      const store = await getDataStore();
+      await store.restartRandomRoundIfComplete(email, collection);
    });
 }
 
@@ -86,38 +73,38 @@ export async function saveUserClozeAttempt({ email, clozeNum, correctBlankIdxs }
    clozeNum: number
    correctBlankIdxs: number[]
 }): Promise<ActionResult> {
-   return updateUserProfile(email, "cloze", {
-      $addToSet: { clozeData: { qnNum: clozeNum, correctAns: correctBlankIdxs } },
-      $inc: { score: POINTS_PER_CORRECT_ANSWER * correctBlankIdxs.length },
-   });
+   const points = POINTS_PER_CORRECT_ANSWER * correctBlankIdxs.length;
+
+   return updateUserProgress(email, "cloze", store =>
+      store.saveClozeAttempt({ email, clozeNum, correctBlankIdxs, points })
+   );
 }
 
 export async function resetUserClozeAttempt({ email, clozeNum }: {
    email: string
    clozeNum: number
 }): Promise<ActionResult> {
-   return updateUserProfile(email, "cloze", {
-      $pull: { clozeData: { qnNum: clozeNum } },
-   });
+   return updateUserProgress(email, "cloze", store => store.deleteClozeAttempt(email, clozeNum));
 }
 
 export async function saveUserMockTestAttempt({ email, attempt }: {
    email: string
    attempt: MockTestUserDat
 }): Promise<ActionResult> {
-   return updateUserProfile(email, "mock test", {
-      $addToSet: { mockTestData: attempt },
-      $inc: { score: POINTS_PER_CORRECT_ANSWER * attempt.score },
-   });
+   const points = POINTS_PER_CORRECT_ANSWER * attempt.score;
+
+   return updateUserProgress(email, "mock test", store =>
+      store.saveMockTestAttempt({ email, attempt, points })
+   );
 }
 
 export async function resetUserMockTestAttempt({ email, mockTestNumber }: {
    email: string
    mockTestNumber: number
 }): Promise<ActionResult> {
-   return updateUserProfile(email, "mock test", {
-      $pull: { mockTestData: { mockTestNumber } },
-   });
+   return updateUserProgress(email, "mock test", store =>
+      store.deleteMockTestAttempt(email, mockTestNumber)
+   );
 }
 
 // TODO: disabled by the administrator. The previous implementation is in the git history.
@@ -127,10 +114,11 @@ export async function resetUserData(email: string): Promise<ActionResult> {
    });
 }
 
-async function updateUserProfile(
+// update returns whether the user was found
+async function updateUserProgress(
    email: string,
    dataName: string,
-   update: UpdateFilter<UserProfileDocument>
+   update: (store: DataStore) => Promise<boolean>
 ): Promise<ActionResult> {
    const options = {
       failureMessage: `Unable to update user ${dataName} data for ${email}`,
@@ -140,9 +128,8 @@ async function updateUserProfile(
    return runAction(options, async () => {
       await requireOwnSession(email);
 
-      const { userProfiles } = await getUserCollections();
-      const { matchedCount } = await userProfiles.updateOne({ email }, update);
-      if (matchedCount === 0) throw new Error(`User profile for ${email} not found`);
+      const isFound = await update(await getDataStore());
+      if (!isFound) throw new Error(`User profile for ${email} not found`);
 
       return { success: true };
    });

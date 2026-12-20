@@ -1,4 +1,3 @@
-import type { z } from "zod";
 import type { ActionResult } from "@/definitions";
 
 const UNKNOWN_ERROR_MESSAGE = "Unexpected error occurred";
@@ -18,16 +17,15 @@ export async function runAction<T>(
    try {
       return await action();
    } catch (error) {
-      console.error(`${failureMessage}:`, error instanceof Error ? error.message : error);
+      console.error(`${failureMessage}:`, ...describeError(error));
 
       const reason = error instanceof Error ? error.message : UNKNOWN_ERROR_MESSAGE;
       return { error: userMessagePrefix + reason };
    }
 }
 
-export function parseDocument<T>(schema: z.ZodType<T>, document: unknown): T {
-   const result = schema.safeParse(document);
-   if (!result.success) throw new Error(`Type validation failed: ${result.error}`);
-
-   return result.data;
+// the cause is for the server logs only: it can have details that users should not see
+function describeError(error: unknown): unknown[] {
+   if (!(error instanceof Error)) return [error];
+   return error.cause ? [error.message, error.cause] : [error.message];
 }

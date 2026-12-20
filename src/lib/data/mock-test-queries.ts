@@ -1,16 +1,16 @@
 import type { ActionResult, MTDataType } from "@/definitions";
-import { MTDataSchema } from "../zod/qns-cloze-schemas";
-import { getMockTestCollection, WITHOUT_ID } from "./mongo/collections";
-import { parseDocument, runAction } from "./runAction";
+import { getDataStore } from "./index";
+import { runAction } from "./runAction";
 
 export async function fetchMockTestData(mockTestNumber: number): Promise<ActionResult<MTDataType>> {
    const options = { failureMessage: `Unable to fetch mock test ${mockTestNumber} from database` };
 
    return runAction(options, async () => {
-      const mockTests = await getMockTestCollection();
-      const mockTest = await mockTests.findOne({ mockTestNumber }, WITHOUT_ID);
+      const store = await getDataStore();
+      const mockTest = await store.findMockTest(mockTestNumber);
+      if (!mockTest) throw new Error(`Cannot find mock test ${mockTestNumber}`);
 
-      return parseDocument(MTDataSchema, mockTest);
+      return mockTest;
    });
 }
 
@@ -18,7 +18,7 @@ export async function fetchNumMockTests(): Promise<ActionResult<number>> {
    const options = { failureMessage: "Unable to fetch number of mock tests from database" };
 
    return runAction(options, async () => {
-      const mockTests = await getMockTestCollection();
-      return mockTests.countDocuments();
+      const store = await getDataStore();
+      return store.countMockTests();
    });
 }

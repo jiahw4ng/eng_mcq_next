@@ -1,12 +1,10 @@
 "use server";
 
-import { z } from "zod";
 import type { ActionResult, Collections, Question } from "@/definitions";
 import { requireSession } from "../auth/guards";
 import { isDemoCollection } from "../questions/questionSets";
-import { QuestionSchema } from "../zod/qns-cloze-schemas";
-import { getQuestionCollection, WITHOUT_ID } from "./mongo/collections";
-import { parseDocument, runAction } from "./runAction";
+import { getDataStore } from "./index";
+import { runAction } from "./runAction";
 
 export async function fetchQuestions(
    collection: Collections,
@@ -20,10 +18,8 @@ export async function fetchQuestions(
    return runAction(options, async () => {
       if (!isDemoCollection(collection)) await requireSession();
 
-      const questions = await getQuestionCollection(collection);
-      const documents = await questions.find({ qnNum: { $in: qnNums } }, WITHOUT_ID).toArray();
-
-      return parseDocument(z.array(QuestionSchema), documents);
+      const store = await getDataStore();
+      return store.findQuestions(collection, qnNums);
    });
 }
 
@@ -31,7 +27,7 @@ export async function fetchNumQuestions(collection: Collections): Promise<Action
    const options = { failureMessage: "Unable to fetch number of questions from database" };
 
    return runAction(options, async () => {
-      const questions = await getQuestionCollection(collection);
-      return questions.countDocuments();
+      const store = await getDataStore();
+      return store.countQuestions(collection);
    });
 }
