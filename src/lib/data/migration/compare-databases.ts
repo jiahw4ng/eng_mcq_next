@@ -4,7 +4,7 @@
 import isEqual from "lodash/isEqual";
 import sortBy from "lodash/sortBy";
 import { QUESTION_COLLECTIONS } from "@/constants/collections";
-import type { UserWithProfile } from "@/definitions";
+import type { MTDataType, UserWithProfile } from "@/definitions";
 import mongoClient from "@/lib/data/mongo/db";
 import { mongoStore } from "@/lib/data/mongo/store";
 import { pool } from "@/lib/data/postgres/db";
@@ -39,6 +39,11 @@ function normaliseUser({ auth, profile }: UserWithProfile) {
    };
 }
 
+// isEqual ignores the order of keys, but the order of categories is the order of the sections
+function normaliseMockTest(mockTest: MTDataType | null) {
+   return mockTest && { ...mockTest, qnNums: Object.entries(mockTest.qnNums) };
+}
+
 async function main() {
    const fromBoth = <T>(load: (store: DataStore) => Promise<T>) =>
       Promise.all([load(mongoStore), load(postgresStore)]);
@@ -61,7 +66,7 @@ async function main() {
    compare("number of mock tests", numMongoTests, numPostgresTests);
    for (const num of oneTo(numMongoTests)) {
       const [mongoTest, postgresTest] = await fromBoth(store => store.findMockTest(num));
-      compare(`mock test ${num}`, mongoTest, postgresTest);
+      compare(`mock test ${num}`, normaliseMockTest(mongoTest), normaliseMockTest(postgresTest));
    }
    console.log(`compared ${numMongoTests} mock tests`);
 
