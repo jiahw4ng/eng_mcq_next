@@ -2,7 +2,10 @@ import type { Collections, QnCollectionUserDat, UserProfileDocument } from "@/de
 import { QUESTION_COLLECTIONS } from "./collections";
 
 const EMPTY_QN_DATA = Object.fromEntries(
-   QUESTION_COLLECTIONS.map(collection => [collection, { numQnsAttempted: 0, wrongQnNums: [] }])
+   QUESTION_COLLECTIONS.map(collection => [
+      collection,
+      { numQnsAttempted: 0, wrongQnNums: [], randomDoneQnNums: [] },
+   ])
 ) as unknown as Record<Collections, QnCollectionUserDat>;
 
 export const EMPTY_USER: UserProfileDocument = {

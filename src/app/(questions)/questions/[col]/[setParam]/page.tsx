@@ -41,7 +41,7 @@ export default async function QuestionSetPage({ params }: { params: Promise<Stat
    const totalNumQns = await fetchNumQuestions(col);
    if (isActionError(totalNumQns)) return <ErrorAlert message="Unable to load this question set."/>;
 
-   const questionSet = getQuestionSet(col, setParam, totalNumQns);
+   const questionSet = getQuestionSet(col, setParam, totalNumQns, user.qnData[col].randomDoneQnNums);
    if (!questionSet) notFound();
 
    return (

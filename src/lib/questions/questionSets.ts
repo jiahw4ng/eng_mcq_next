@@ -1,3 +1,4 @@
+import difference from "lodash/difference";
 import sampleSize from "lodash/sampleSize";
 import shuffle from "lodash/shuffle";
 import { DEMO_COLLECTION, PRACTICE_COLLECTIONS, QN_COL_DATA } from "@/constants/collections";
@@ -26,11 +27,20 @@ export function getSetBounds(setNum: number, setSize: number, totalNumQns: numbe
    };
 }
 
+// the questions that a random set can have: those that are not done yet, or all of them if there are none
+export function getRandomSetCandidates(totalNumQns: number, randomDoneQnNums: number[]): number[] {
+   const allQnNums = oneTo(totalNumQns);
+   const undoneQnNums = difference(allQnNums, randomDoneQnNums);
+
+   return undoneQnNums.length > 0 ? undoneQnNums : allQnNums;
+}
+
 // returns null if there is no such set
 export function getQuestionSet(
    collection: Collections,
    setParam: string,
-   totalNumQns: number
+   totalNumQns: number,
+   randomDoneQnNums: number[]
 ): QuestionSet | null {
    const { setSize, categoryName } = QN_COL_DATA[collection];
    const allQnNums = oneTo(totalNumQns);
@@ -38,7 +48,7 @@ export function getQuestionSet(
    if (setParam === SPECIAL_SET.random) {
       return {
          title: `${categoryName} - Random`,
-         qnNums: sampleSize(allQnNums, setSize),
+         qnNums: sampleSize(getRandomSetCandidates(totalNumQns, randomDoneQnNums), setSize),
          nextSetNum: null,
       };
    }

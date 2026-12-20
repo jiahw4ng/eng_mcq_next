@@ -15,6 +15,8 @@ export const UserAuthDataSchema = z.object({
 const McqCategoryUserDataSchema = z.object({
    numQnsAttempted: z.number(),
    wrongQnNums: z.array(z.number()),
+   // missing from profiles that have not answered a random set since this was added
+   randomDoneQnNums: z.array(z.number()).default([]),
 }).strict();
 
 export const UserProfileDataSchema = z.object({

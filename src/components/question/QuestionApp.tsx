@@ -39,6 +39,7 @@ export default function QuestionApp({
                collection={collection}
                email={email}
                isRedoWrongQns={isRedoWrongQns}
+               isThisSetRandom={isThisSetRandom}
             >
                <QuestionSetContent nextSetNum={nextSetNum} isThisSetRandom={isThisSetRandom}/>
             </QuestionProvider>

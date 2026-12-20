@@ -6,7 +6,7 @@ import { UNEXPECTED_ERROR_MESSAGE } from "@/constants/messages";
 import { POINTS_PER_CORRECT_ANSWER } from "@/constants/quiz";
 import type { Collections, Question, QuestionContextVal } from "@/definitions";
 import { fetchQuestions } from "@/lib/mongodb/question-server-actions";
-import { fetchUserProfile, updateUserQuestionsData } from "@/lib/mongodb/user-server-actions";
+import { fetchUserProfile, saveUserQuestionAttempt } from "@/lib/mongodb/user-server-actions";
 import { isDemoCollection } from "@/lib/questions/questionSets";
 import { isActionError } from "@/lib/utils/actionResult";
 import { delay } from "@/lib/utils/delay";
@@ -20,11 +20,19 @@ const [QuestionContextProvider, useQuestionContext] =
 
 export { useQuestionContext };
 
-export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns, children }: {
+export function QuestionProvider({
+   collection,
+   qnNumArray,
+   email,
+   isRedoWrongQns,
+   isThisSetRandom,
+   children,
+}: {
    collection: Collections;
    qnNumArray: number[];
    email: string | null;
    isRedoWrongQns: boolean;
+   isThisSetRandom: boolean;
    children: React.ReactNode;
 }) {
    // the questions that are left, starting from the current one
@@ -87,10 +95,12 @@ export function QuestionProvider({ collection, qnNumArray, email, isRedoWrongQns
    }
 
    async function saveAttempt(userEmail: string, isAnswerCorrect: boolean, question: Question) {
-      const result = await updateUserQuestionsData({
+      const result = await saveUserQuestionAttempt({
          email: userEmail,
          collection,
-         wrongQnNum: isAnswerCorrect ? null : question.qnNum,
+         qnNum: question.qnNum,
+         isCorrect: isAnswerCorrect,
+         isRandomSet: isThisSetRandom,
       });
       if (isActionError(result)) throw new Error(result.error);
 

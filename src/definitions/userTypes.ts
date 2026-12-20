@@ -19,7 +19,8 @@ import type { ValueOf } from "./utilTypes";
 //    "qnData": {
 //      "gep": {
 //        "numQnsAttempted": 0,
-//        "wrongQnNums": []
+//        "wrongQnNums": [],
+//        "randomDoneQnNums": []
 //      } ... etc
 //    },
 //    "clozeData": [],
@@ -33,6 +34,8 @@ export type UserRole = ValueOf<typeof USER_ROLE>;
 export type QnCollectionUserDat = {
    numQnsAttempted: number;
    wrongQnNums: number[];
+   // questions answered in random sets, emptied once every question has been answered
+   randomDoneQnNums: number[];
 };
 
 export type ClozeUserDat = {

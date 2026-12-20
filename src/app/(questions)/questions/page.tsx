@@ -12,14 +12,14 @@ import { questionSetPath } from "@/constants/routes";
 import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
 import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
-import { getNumSets, getSetBounds } from "@/lib/questions/questionSets";
+import { getNumSets, getRandomSetCandidates, getSetBounds } from "@/lib/questions/questionSets";
 import { isActionError } from "@/lib/utils/actionResult";
 import { oneTo } from "@/lib/utils/numbers";
 
 export const dynamic = "force-dynamic";
 
 export default async function QuestionsHomePage() {
-   await checkAuthForRoute();
+   const { qnData } = await checkAuthForRoute();
 
    return (
       <Container>
@@ -29,7 +29,10 @@ export default async function QuestionsHomePage() {
             {PRACTICE_COLLECTIONS.map(collection => (
                <Col key={collection} xl={3} lg={4} md={6} className="mb-3">
                   <Suspense fallback={<Skeleton height={200}/>}>
-                     <QuestionSetLinks collection={collection}/>
+                     <QuestionSetLinks
+                        collection={collection}
+                        randomDoneQnNums={qnData[collection].randomDoneQnNums}
+                     />
                   </Suspense>
                </Col>
             ))}
@@ -38,11 +41,16 @@ export default async function QuestionsHomePage() {
    );
 }
 
-async function QuestionSetLinks({ collection }: { collection: Collections }) {
+async function QuestionSetLinks({ collection, randomDoneQnNums }: {
+   collection: Collections;
+   randomDoneQnNums: number[];
+}) {
    const { setSize, categoryName } = QN_COL_DATA[collection];
 
    const totalNumQns = await fetchNumQuestions(collection);
    if (isActionError(totalNumQns)) return <ErrorAlert message={`Unable to load ${categoryName} sets.`}/>;
+
+   const numRandomQns = Math.min(getRandomSetCandidates(totalNumQns, randomDoneQnNums).length, setSize);
 
    return (
       <div className="card h-100 bg-light border-0 shadow">
@@ -62,7 +70,7 @@ async function QuestionSetLinks({ collection }: { collection: Collections }) {
                })}
                <li className="mt-2">
                   <Link href={questionSetPath(collection, SPECIAL_SET.random)}>
-                     {setSize} random questions
+                     {numRandomQns} random questions
                   </Link>
                </li>
             </ul>

@@ -10,8 +10,9 @@ import type {
    UserProfileDocument,
 } from "@/definitions";
 import { requireOwnSession } from "../auth/guards";
+import { isActionError } from "../utils/actionResult";
 import { UserAuthDataSchema, UserProfileDataSchema } from "../zod/user-data-schemas";
-import { getUserCollections, WITHOUT_ID } from "./collections";
+import { getQuestionCollection, getUserCollections, WITHOUT_ID } from "./collections";
 import { parseDocument, runAction } from "./runAction";
 
 const USER_NOT_FOUND_MESSAGE = "User data not found";
@@ -40,20 +41,43 @@ export async function fetchUserProfile(email: string): Promise<ActionResult<User
    });
 }
 
-export async function updateUserQuestionsData({ email, collection, wrongQnNum }: {
+export async function saveUserQuestionAttempt({ email, collection, qnNum, isCorrect, isRandomSet }: {
    email: string
    collection: Collections
-   // null if the question was answered correctly
-   wrongQnNum: number | null
+   qnNum: number
+   isCorrect: boolean
+   isRandomSet: boolean
 }): Promise<ActionResult> {
-   const isCorrect = wrongQnNum === null;
-
-   return updateUserProfile(email, "question", {
+   const result = await updateUserProfile(email, "question", {
       $inc: {
          [`qnData.${collection}.numQnsAttempted`]: 1,
          score: isCorrect ? POINTS_PER_CORRECT_ANSWER : 0,
       },
-      $addToSet: isCorrect ? {} : { [`qnData.${collection}.wrongQnNums`]: wrongQnNum },
+      $addToSet: {
+         ...(!isCorrect && { [`qnData.${collection}.wrongQnNums`]: qnNum }),
+         ...(isRandomSet && { [`qnData.${collection}.randomDoneQnNums`]: qnNum }),
+      },
+   });
+
+   if (isRandomSet && !isActionError(result)) await restartRandomRoundIfComplete(email, collection);
+
+   return result;
+}
+
+// lets random sets pick from every question again, once the user has done all of them.
+// failing to do so is only logged, since the attempt itself was saved.
+async function restartRandomRoundIfComplete(email: string, collection: Collections) {
+   const options = { failureMessage: `Unable to restart random ${collection} questions for ${email}` };
+
+   await runAction(options, async () => {
+      const questions = await getQuestionCollection(collection);
+      const totalNumQns = await questions.countDocuments();
+
+      const doneQnNumsField = `qnData.${collection}.randomDoneQnNums`;
+      const hasDoneEveryQn = { [`${doneQnNumsField}.${totalNumQns - 1}`]: { $exists: true } };
+
+      const { userProfiles } = await getUserCollections();
+      await userProfiles.updateOne({ email, ...hasDoneEveryQn }, { $set: { [doneQnNumsField]: [] } });
    });
 }
 
