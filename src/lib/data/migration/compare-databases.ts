@@ -7,7 +7,8 @@ import { QUESTION_COLLECTIONS } from "@/constants/collections";
 import type { MTDataType, UserWithProfile } from "@/definitions";
 import mongoClient from "@/lib/data/mongo/db";
 import { mongoStore } from "@/lib/data/mongo/store";
-import { pool } from "@/lib/data/postgres/db";
+import { db, pool } from "@/lib/data/postgres/db";
+import { questionCategories } from "@/lib/data/postgres/schema";
 import { postgresStore } from "@/lib/data/postgres/store";
 import type { DataStore } from "@/lib/data/types";
 import { oneTo } from "@/lib/utils/numbers";
@@ -47,6 +48,9 @@ function normaliseMockTest(mockTest: MTDataType | null) {
 async function main() {
    const fromBoth = <T>(load: (store: DataStore) => Promise<T>) =>
       Promise.all([load(mongoStore), load(postgresStore)]);
+
+   const categories = (await db.select().from(questionCategories)).map(({ name }) => name);
+   compare("question categories", sortBy(QUESTION_COLLECTIONS), sortBy(categories));
 
    for (const collection of QUESTION_COLLECTIONS) {
       const [mongoCount, postgresCount] = await fromBoth(store => store.countQuestions(collection));
