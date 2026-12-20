@@ -1,28 +1,31 @@
-import Container from "react-bootstrap/Container"
-import Row from "react-bootstrap/Row";
-import Col from "react-bootstrap/Col";
-import Sunbirds from "@/components/homepg/Sunbirds";
-import { auth } from "@/auth";
-import Advert from "@/components/homepg/Advert";
-import Link from "next/link";
 import { CircleUserRound, FileText, FlaskConical, NotebookPen } from "lucide-react";
+import Link from "next/link";
+import Col from "react-bootstrap/Col";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
+import { auth } from "@/auth";
+import PageHeading from "@/components/common/PageHeading";
+import Advert from "@/components/homepg/Advert";
+import Sunbirds from "@/components/homepg/Sunbirds";
+import { ROUTES } from "@/constants/routes";
+import { BASE_URL } from "@/constants/site";
 
+// Next.js requires a literal here (1 hour, in seconds)
 export const revalidate = 3600;
 
-export default async function Page() {
+const LOGGED_IN_LINKS = [
+   { href: ROUTES.questions, label: "Questions", Icon: NotebookPen, variant: "primary" },
+   { href: ROUTES.cloze, label: "Cloze Passages", Icon: FileText, variant: "primary" },
+   { href: ROUTES.mockTest, label: "Mock Tests", Icon: FlaskConical, variant: "primary" },
+   { href: ROUTES.profile, label: "Your Profile", Icon: CircleUserRound, variant: "success" },
+];
 
+export default async function HomePage() {
    const session = await auth();
-   
+
    return (
       <Container>
-         <Row className="my-3">
-            <Col>
-               <h5 className="m-0 text-center">Revise for the PSLE English Paper</h5>
-               {/* <Alert variant="info border-0 shadow" className="mt-3">
-                  ⚠️ <strong>Notice:</strong> With effect from 19th February 2025, the authentication system will be overhauled. Existing users are required to <Link href="/auth/reset-password">reset their password</Link> before logging in. We apologise for any inconvenience caused. 若您是现有用户，请在登录前<Link href="/auth/reset-password">重设密码</Link>。我们为此给您带来的不便致以歉意。
-               </Alert> */}
-            </Col>
-         </Row>
+         <PageHeading>Revise for the PSLE English Paper</PageHeading>
 
          <Row>
             <Col lg={7} md={8} sm={10} className="mx-auto">
@@ -33,43 +36,23 @@ export default async function Page() {
 
          {!session && <Advert/>}
 
-         <p className="text-white">{process.env.NEXT_PUBLIC_BASE_URL}</p>
+         <p className="text-white">{BASE_URL}</p>
       </Container>
    );
 }
 
 function LoggedInLinks() {
    return (
-      <>
-         <div className="d-flex flex-column gap-3 mt-3">
+      <div className="d-flex flex-column gap-3 mt-3">
+         {LOGGED_IN_LINKS.map(({ href, label, Icon, variant }) => (
             <Link
-               className="btn btn-lg btn-primary d-flex align-items-center justify-content-center"
-               href="/questions"
+               key={href}
+               className={`btn btn-lg btn-${variant} d-flex align-items-center justify-content-center`}
+               href={href}
             >
-               <NotebookPen className="me-2"/>Questions
+               <Icon className="me-2"/>{label}
             </Link>
-
-            <Link
-               className="btn btn-lg btn-primary d-flex align-items-center justify-content-center"
-               href="/cloze"
-            >
-               <FileText className="me-2"/>Cloze Passages
-            </Link>
-
-            <Link
-               className="btn btn-lg btn-primary d-flex align-items-center justify-content-center"
-               href="/mock_test"
-            >
-               <FlaskConical className="me-2"/>Mock Tests
-            </Link>
-
-            <Link
-               className="btn btn-lg btn-success d-flex align-items-center justify-content-center"
-               href="/profile"
-            >
-               <CircleUserRound className="me-2"/>Your Profile
-            </Link>
-         </div>
-      </>
-   )
+         ))}
+      </div>
+   );
 }
