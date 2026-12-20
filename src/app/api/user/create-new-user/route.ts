@@ -6,9 +6,11 @@ import {
    parseParams,
    successResponse,
 } from "@/lib/api/responses";
-import { getUserCollections } from "@/lib/data/mongo/collections";
-import { newUserAuthDocument, newUserProfileDocument } from "@/lib/data/userDocuments";
+import { getDataStore } from "@/lib/data";
+import { newUserAuthDocument } from "@/lib/data/userDocuments";
 import { emailSchema, newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
+
+const INVALID_INVITE_ERROR = "Invalid email or registration token";
 
 const reqSchema = z.object({
    email: emailSchema,
@@ -19,13 +21,13 @@ const reqSchema = z.object({
 export const POST = createRouteHandler("Unable to register user. Please try again", async req => {
    const { email, password, token } = parseParams(reqSchema, await req.json());
 
-   const { userAuths, userProfiles, invites } = await getUserCollections();
-   const invite = await invites.findOne({ email, token });
-   if (!invite) throw new ApiError("Invalid email or registration token", HTTP_STATUS.badRequest);
+   const store = await getDataStore();
+   const invite = await store.findInvite(email);
+   if (invite?.token !== token) throw new ApiError(INVALID_INVITE_ERROR, HTTP_STATUS.badRequest);
 
-   await userAuths.insertOne(await newUserAuthDocument(email, password));
-   await userProfiles.insertOne(newUserProfileDocument(email));
-   await invites.deleteOne({ _id: invite._id });
+   // the invite might have just been used by another request
+   const isRegistered = await store.registerUser(await newUserAuthDocument(email, password), token);
+   if (!isRegistered) throw new ApiError(INVALID_INVITE_ERROR, HTTP_STATUS.badRequest);
 
    console.log(`New user successfully registered: ${email} on ${new Date().toLocaleString()}`);
 

@@ -10,8 +10,8 @@ import {
    successResponse,
 } from "@/lib/api/responses";
 import { hashPassword } from "@/lib/auth/hashPassword";
+import { getDataStore } from "@/lib/data";
 import { sendResetPasswordUpdateEmail } from "@/lib/email/emailActions";
-import { getUserCollections } from "@/lib/data/mongo/collections";
 import { newPasswordSchema, tokenSchema } from "@/lib/zod/fields";
 
 const reqSchema = z.object({
@@ -25,20 +25,14 @@ const reqSchema = z.object({
 export const POST = createRouteHandler(GENERIC_API_ERROR, async req => {
    const { newPassword, token } = parseParams(reqSchema, await req.json());
 
-   const { userAuths } = await getUserCollections();
-   const user = await userAuths.findOne({ psdResetToken: token });
+   const store = await getDataStore();
+   const user = await store.findUserAuthByResetToken(token);
    if (!user || isResetTokenExpired(user)) {
       throw new ApiError(INVALID_RESET_TOKEN_ERROR, HTTP_STATUS.serverError);
    }
 
-   const { modifiedCount } = await userAuths.updateOne({ psdResetToken: token }, {
-      $set: {
-         passwordHash: await hashPassword(newPassword),
-         psdResetToken: null,
-         psdResetTokenExpiry: null,
-      },
-   });
-   if (modifiedCount === 0) throw new ApiError(GENERIC_API_ERROR, HTTP_STATUS.serverError);
+   const isReset = await store.resetPassword(token, await hashPassword(newPassword));
+   if (!isReset) throw new ApiError(GENERIC_API_ERROR, HTTP_STATUS.serverError);
 
    await sendResetPasswordUpdateEmail(user.email);
 
