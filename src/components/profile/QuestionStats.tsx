@@ -28,7 +28,7 @@ export default function QuestionStats({ qnData, categories }: {
    const totalCorrect = totalAttempted - sumBy(attemptedCollections, "numWrong");
 
    return (
-      <Table striped>
+      <Table striped responsive>
          <thead>
             <tr>
                <th>Category</th>
