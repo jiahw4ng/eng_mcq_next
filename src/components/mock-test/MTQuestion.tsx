@@ -229,7 +229,7 @@ export default function MTQuestion() {
 
          <Modal size="lg" centered show={isExplShown} onHide={() => setIsExplShown(false)}>
             <Modal.Header closeButton><Modal.Title className="fs-5">Explanation</Modal.Title></Modal.Header>
-            <Modal.Body><QuestionExplanation qnObj={displayedQnState.qnObj}/></Modal.Body>
+            <Modal.Body><QuestionExplanation question={displayedQnState.qnObj}/></Modal.Body>
          </Modal>
       </>
    );

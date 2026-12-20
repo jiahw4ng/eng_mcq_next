@@ -1,25 +1,21 @@
 import shuffle from "lodash/shuffle";
 import QuestionApp from "@/components/question/QuestionApp";
+import { DEMO_COLLECTION, QN_COL_DATA } from "@/constants/collections";
 import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
-import toast from "react-hot-toast";
+import { isActionError } from "@/lib/utils/actionResult";
+import { oneTo } from "@/lib/utils/numbers";
 
-export default async function DemoQnsPage() {
+export default async function DemoQuestionsPage() {
+   const numDemoQns = await fetchNumQuestions(DEMO_COLLECTION);
 
-   const numOfDemoQns = await fetchNumQuestions("demo");
-   if (typeof numOfDemoQns !== 'number') {
-      toast.error(numOfDemoQns.error);
-      return;
-   }
+   // this page is prerendered, so fail the build instead of deploying a page that only shows an error
+   if (isActionError(numDemoQns)) throw new Error(`Unable to load demo questions: ${numDemoQns.error}`);
 
-   const qnNumArray = shuffle(Array.from({ length: numOfDemoQns }, (_, i) => i + 1));
-
-   return <QuestionApp
-      collection='demo'
-      qnNumArray={qnNumArray}
-      email={null}
-      title={'Demo Questions'}
-      nextSetNum={null}
-      isThisSetRandom={false}
-      isRedoWrongQns={false}
-   />
+   return (
+      <QuestionApp
+         title={QN_COL_DATA[DEMO_COLLECTION].categoryName}
+         qnNumArray={shuffle(oneTo(numDemoQns))}
+         collection={DEMO_COLLECTION}
+      />
+   );
 }

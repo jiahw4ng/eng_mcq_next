@@ -1,41 +1,38 @@
 "use client";
 
-import React from "react";
-import { QuestionProvider } from "./QuestionProvider";
-import Container from "react-bootstrap/esm/Container";
-import Row from "react-bootstrap/esm/Row";
-import Col from "react-bootstrap/esm/Col";
-import QuestionLeftUI from "./QuestionLeftUI";
-import QuestionRightUI from "./QuestionRightUI";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
+import type { Collections } from "@/definitions";
+import PageHeading from "../common/PageHeading";
 import QuestionEndUI from "./QuestionEndUI";
-import { Collections } from "@/definitions";
+import QuestionLeftUI from "./QuestionLeftUI";
 import QuestionProgressBar from "./QuestionProgressBar";
+import { QuestionProvider, useQuestionContext } from "./QuestionProvider";
+import QuestionRightUI from "./QuestionRightUI";
+
+type QuestionAppProps = {
+   title: string;
+   qnNumArray: number[];
+   collection: Collections;
+   // null if the user's answers should not be saved
+   email?: string | null;
+   nextSetNum?: number | null;
+   isThisSetRandom?: boolean;
+   isRedoWrongQns?: boolean;
+};
 
 export default function QuestionApp({
    title,
    qnNumArray,
    collection,
-   email,
-   nextSetNum,
-   isThisSetRandom,
-   isRedoWrongQns,
-}: {
-   title: string
-   qnNumArray: number[]
-   collection: Collections
-   email: string | null
-   nextSetNum: number | null
-   isThisSetRandom: boolean
-   isRedoWrongQns: boolean
-}) {
-
+   email = null,
+   nextSetNum = null,
+   isThisSetRandom = false,
+   isRedoWrongQns = false,
+}: QuestionAppProps) {
    return (
       <Container>
-         <Row className="my-3">
-            <Col>
-               <h5 className="text-center m-0">{title}</h5>
-            </Col>
-         </Row>
+         <PageHeading>{title}</PageHeading>
          <Row>
             <QuestionProvider
                qnNumArray={qnNumArray}
@@ -43,15 +40,28 @@ export default function QuestionApp({
                email={email}
                isRedoWrongQns={isRedoWrongQns}
             >
-               <QuestionLeftUI/>
-               <QuestionRightUI/>
-               <QuestionEndUI
-                  nextSetNum={nextSetNum}
-                  isThisSetRandom={isThisSetRandom}
-               />
-               <QuestionProgressBar/>
+               <QuestionSetContent nextSetNum={nextSetNum} isThisSetRandom={isThisSetRandom}/>
             </QuestionProvider>
          </Row>
       </Container>
-   )
+   );
+}
+
+function QuestionSetContent({ nextSetNum, isThisSetRandom }: {
+   nextSetNum: number | null;
+   isThisSetRandom: boolean;
+}) {
+   const { setInfo: { hasReachedEnd } } = useQuestionContext();
+
+   if (hasReachedEnd) {
+      return <QuestionEndUI nextSetNum={nextSetNum} isThisSetRandom={isThisSetRandom}/>;
+   }
+
+   return (
+      <>
+         <QuestionLeftUI/>
+         <QuestionRightUI/>
+         <QuestionProgressBar/>
+      </>
+   );
 }

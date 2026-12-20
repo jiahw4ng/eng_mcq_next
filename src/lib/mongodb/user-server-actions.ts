@@ -124,11 +124,6 @@ async function updateUserProfile(
    });
 }
 
-// used by components that are yet to be refactored
-export async function fetchUser(email: string, _type: "profile") {
-   return fetchUserProfile(email);
-}
-
 export async function updateUserMockTestData({ email, MTnum, newMTUserDat }: {
    email: string
    MTnum: number

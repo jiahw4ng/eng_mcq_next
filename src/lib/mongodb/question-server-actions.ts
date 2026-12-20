@@ -1,64 +1,37 @@
 "use server";
 
-import { auth } from "@/auth";
-import { Question, Collections } from "@/definitions";
-import client from "./db";
-import { QuestionSchema } from "../zod/qns-cloze-schemas";
 import { z } from "zod";
+import type { ActionResult, Collections, Question } from "@/definitions";
+import { requireSession } from "../auth/guards";
+import { isDemoCollection } from "../questions/questionSets";
+import { QuestionSchema } from "../zod/qns-cloze-schemas";
+import { getQuestionCollection, WITHOUT_ID } from "./collections";
+import { parseDocument, runAction } from "./runAction";
 
-export async function fetchQuestion(collection: Collections, ...qnNum: number[]) {
-   try {
+export async function fetchQuestions(
+   collection: Collections,
+   qnNums: number[]
+): Promise<ActionResult<Question[]>> {
+   const options = {
+      failureMessage: "Unable to fetch MCQ question(s) from database",
+      userMessagePrefix: "Could not fetch MCQ question(s) from database due to: ",
+   };
 
-      if (collection !== 'demo') {
-         const session = await auth();
-         if (!session) throw new Error("Unauthorised");
-      }
-     
-      await client.connect();
-      
-      const res = await client
-         .db("questions")
-         .collection(collection)
-         .find({ qnNum: { $in: qnNum } }, { projection: { _id: 0 } })
-         .toArray();
-      
-      if (!res) throw new Error(`Cannot find MCQ Q${qnNum} from ${collection}`);
+   return runAction(options, async () => {
+      if (!isDemoCollection(collection)) await requireSession();
 
-      const zodRes = z.array(QuestionSchema).safeParse(res);
+      const questions = await getQuestionCollection(collection);
+      const documents = await questions.find({ qnNum: { $in: qnNums } }, WITHOUT_ID).toArray();
 
-      if (!zodRes.success) throw new Error("Type error");
+      return parseDocument(z.array(QuestionSchema), documents);
+   });
+}
 
-      return zodRes.data as Question[];
+export async function fetchNumQuestions(collection: Collections): Promise<ActionResult<number>> {
+   const options = { failureMessage: "Unable to fetch number of questions from database" };
 
-   } catch (error: unknown) {
-      if (error instanceof Error) {
-         console.error("Unable to fetch MCQ question(s) from database: " + error.message);
-         return { error: "Could not fetch MCQ question(s) from database due to: " + error.message }
-      } else {
-         console.error("Unexpected error occured while fetching MCQ question(s): ", error);
-         return { error: "Unable to fetch MCQ questions. Try again later." }
-      }
-   }
-};
-
-export async function fetchNumQuestions(collection: Collections) {
-   try {
-
-      await client.connect();
-      const numOfQns = await client
-         .db("questions")
-         .collection(collection)
-         .countDocuments();
-
-      return numOfQns;
-
-   } catch (error: unknown) {
-      if (error instanceof Error) {
-         console.error("Unable to fetch number of questions from database:", error.message);
-         return { error: error.message }
-      } else {
-         console.error("An unexpected error occured:", error);
-         return { error: "Unexpected error occured" }
-      }
-   }
-};
+   return runAction(options, async () => {
+      const questions = await getQuestionCollection(collection);
+      return questions.countDocuments();
+   });
+}

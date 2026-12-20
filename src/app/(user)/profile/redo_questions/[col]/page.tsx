@@ -1,27 +1,23 @@
-import QuestionApp from "@/components/question/QuestionApp";
-import { Collections, QN_COL_DATA } from "@/definitions";
-import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
 import { notFound } from "next/navigation";
+import QuestionApp from "@/components/question/QuestionApp";
+import { QN_COL_DATA } from "@/constants/collections";
+import type { Collections } from "@/definitions";
+import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
 
-type StaticParams = { col: Collections }
-
-export default async function RedoWrongQuestionsPage({ params }: { params: Promise<StaticParams> }) {
+export default async function RedoWrongQuestionsPage({ params }: { params: Promise<{ col: Collections }> }) {
    const user = await checkAuthForRoute();
    const { col } = await params;
-   const wrongQnNumsArr = user.qnData[col].wrongQnNums;
 
-   if (wrongQnNumsArr.length === 0) notFound();
+   // col comes from the URL, so it might not be an actual collection
+   const wrongQnNums = user.qnData[col]?.wrongQnNums ?? [];
+   if (wrongQnNums.length === 0) notFound();
 
-   const { categoryName } = QN_COL_DATA[col];
-
-   return <QuestionApp
-      title={categoryName + " - Redo Wrong Questions"} 
-      qnNumArray={wrongQnNumsArr}
-      collection={col}
-      email={null}
-      nextSetNum={null}
-      isThisSetRandom={false}
-      isRedoWrongQns={true}
-   />
-
+   return (
+      <QuestionApp
+         title={`${QN_COL_DATA[col].categoryName} - Redo Wrong Questions`}
+         qnNumArray={wrongQnNums}
+         collection={col}
+         isRedoWrongQns
+      />
+   );
 }

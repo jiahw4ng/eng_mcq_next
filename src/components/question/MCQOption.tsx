@@ -1,10 +1,20 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+import { COLOURS } from "@/constants/theme";
+import type { AnswerVariant } from "../common/AnswerInput";
 
-const MCQOption = styled.button<{
-   $isRed: boolean;
-   $isGreen: boolean;
-   $isBolded: boolean;
-}>`
+const highlight = (colour: string) => css`
+   border-color: ${colour};
+   color: ${colour};
+   font-weight: bold;
+`;
+
+const VARIANT_STYLES = {
+   default: undefined,
+   correct: highlight(COLOURS.correct),
+   incorrect: highlight(COLOURS.incorrect),
+};
+
+const MCQOption = styled.button<{ $variant: AnswerVariant }>`
    width: 100%;
    padding: 10px 10%;
    font-size: 17px;
@@ -13,17 +23,12 @@ const MCQOption = styled.button<{
    justify-content: center;
    align-items: center;
    background-color: white;
-   
-   border-color: ${({ $isRed, $isGreen }) => 
-      $isGreen ? "green" : ($isRed ? "rgb(190, 44, 44)" : "default")};
-   color: ${({ $isRed, $isGreen }) => 
-      $isGreen ? "green" : ($isRed ? "rgb(190, 44, 44)" : "default")};
-   font-weight: ${({ $isBolded }) => $isBolded ? "bold" : "default"};
+
+   ${({ $variant }) => VARIANT_STYLES[$variant]}
 
    &:not(:disabled):hover {
-      border-color: rgb(100, 100, 100);
+      border-color: ${COLOURS.optionHoverBorder};
    }
-
-`
+`;
 
 export default MCQOption;

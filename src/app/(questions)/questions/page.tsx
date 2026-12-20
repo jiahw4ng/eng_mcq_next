@@ -1,36 +1,35 @@
-import Row from "react-bootstrap/Row";
-import Col from "react-bootstrap/Col";
-import {
-   Collections,
-   QN_COL_DATA,
-   questionCategoriesArray,
-} from "@/definitions";
 import Link from "next/link";
-import React, { Suspense } from "react";
+import { Suspense } from "react";
+import Col from "react-bootstrap/Col";
+import Container from "react-bootstrap/Container";
+import Row from "react-bootstrap/Row";
 import Skeleton from "react-loading-skeleton";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import PageHeading from "@/components/common/PageHeading";
+import { PRACTICE_COLLECTIONS, QN_COL_DATA } from "@/constants/collections";
+import { SPECIAL_SET } from "@/constants/quiz";
+import { questionSetPath } from "@/constants/routes";
+import type { Collections } from "@/definitions";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import Container from "react-bootstrap/esm/Container";
-import toast from "react-hot-toast";
 import { fetchNumQuestions } from "@/lib/mongodb/question-server-actions";
+import { getNumSets, getSetBounds } from "@/lib/questions/questionSets";
+import { isActionError } from "@/lib/utils/actionResult";
+import { oneTo } from "@/lib/utils/numbers";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuestionsHomepage() {
+export default async function QuestionsHomePage() {
    await checkAuthForRoute();
 
    return (
       <Container>
-         <Row className="my-3">
-            <Col>
-               <h5 className="m-0 text-center">Question Sets</h5>
-            </Col>
-         </Row>
+         <PageHeading>Question Sets</PageHeading>
 
          <Row>
-            {questionCategoriesArray.map((col) => (
-               <Col key={col} xl={3} lg={4} md={6} className="mb-3">
-                  <Suspense fallback={<Skeleton height={200} />}>
-                     <DisplayCategorySets collection={col} />
+            {PRACTICE_COLLECTIONS.map(collection => (
+               <Col key={collection} xl={3} lg={4} md={6} className="mb-3">
+                  <Suspense fallback={<Skeleton height={200}/>}>
+                     <QuestionSetLinks collection={collection}/>
                   </Suspense>
                </Col>
             ))}
@@ -39,58 +38,34 @@ export default async function QuestionsHomepage() {
    );
 }
 
-async function DisplayCategorySets({ collection }: { collection: Collections }) {
-
-   // if collection is "demo" or "test", return nothing
-   // demo will be in another route
-   // test is hidden
-   if (collection === "demo" || collection === "test") return;
-
-   // get number of questions in collection
-   const numQnsInCollection = await fetchNumQuestions(collection);
-   if (typeof numQnsInCollection !== "number") {
-      toast.error(numQnsInCollection.error);
-      return;
-   }
-
-   // get number of questions in a set
+async function QuestionSetLinks({ collection }: { collection: Collections }) {
    const { setSize, categoryName } = QN_COL_DATA[collection];
 
-   // calculate number of possible sets
-   // eg. if 123 questions and setSize = 50
-   // we get 2 sets of 50, 1 set of 23
-   // total 3
-   // which is Ceil(123/50) = 3
-   const numPossibleSets = Math.ceil(numQnsInCollection / setSize);
-
-   const links: React.ReactNode[] = [];
-
-   for (let setNum = 1; setNum <= numPossibleSets; setNum++) {
-      
-      // eg. set 1 is from 1 to 50
-      // set 2 is from 51 to 100
-      // set 3 is from 101 to 123
-      links.push(
-         <li key={setNum}>
-            <Link href={`/questions/${collection}/${setNum}`}>
-               {`Set ${setNum} (${(setNum - 1) * setSize + 1} to ${Math.min(setNum * setSize, numQnsInCollection)})`}
-            </Link>
-         </li>
-      );
-   }
-
-   // add random questions link (random selection of questions)
-   links.push(
-      <li key={numPossibleSets + 1} className="mt-2">
-         <Link href={`/questions/${collection}/random`}>{setSize} random questions</Link>
-      </li>
-   );
+   const totalNumQns = await fetchNumQuestions(collection);
+   if (isActionError(totalNumQns)) return <ErrorAlert message={`Unable to load ${categoryName} sets.`}/>;
 
    return (
       <div className="card h-100 bg-light border-0 shadow">
          <div className="card-header">{categoryName}</div>
          <div className="card-body">
-            <ul>{links}</ul>
+            <ul>
+               {oneTo(getNumSets(totalNumQns, setSize)).map(setNum => {
+                  const { firstQnNum, lastQnNum } = getSetBounds(setNum, setSize, totalNumQns);
+
+                  return (
+                     <li key={setNum}>
+                        <Link href={questionSetPath(collection, setNum)}>
+                           {`Set ${setNum} (${firstQnNum} to ${lastQnNum})`}
+                        </Link>
+                     </li>
+                  );
+               })}
+               <li className="mt-2">
+                  <Link href={questionSetPath(collection, SPECIAL_SET.random)}>
+                     {setSize} random questions
+                  </Link>
+               </li>
+            </ul>
          </div>
       </div>
    );

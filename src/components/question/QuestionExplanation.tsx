@@ -1,77 +1,41 @@
-import { Question } from '@/definitions';
 import Badge from "react-bootstrap/Badge";
+import { QUESTION_KIND } from "@/constants/quiz";
+import type { Question } from "@/definitions";
 
-export default function QuestionExplanation({ qnObj, num }: { qnObj: Question, num?: number}) {
+const BLANK_REGEX = /_+/g;
 
-   const { kindOfQn, sentence, rootWord, def, correctAns, type } = qnObj;
+export default function QuestionExplanation({ question, num }: { question: Question; num?: number }) {
+   const { type, def } = question;
+   const exampleSentence = getExampleSentence(question);
 
+   return (
+      <div className="vstack gap-4">
+         <div className="fs-5 d-flex align-items-center">
+            <strong className="me-2">
+               {num && `${num}: `}{getHeadword(question)}
+            </strong>
+            <Badge bg="info" className="fw-normal">{type}</Badge>
+         </div>
+         <div className="border-start border-5 border-dark ps-2">
+            {def}
+         </div>
+         {exampleSentence &&
+            <div className="p-2 fst-italic bg-secondary bg-opacity-10">
+               {exampleSentence}
+            </div>
+         }
+      </div>
+   );
+}
+
+// only meaning and blank questions have a root word
+const getHeadword = ({ rootWord, correctAns }: Question) => rootWord ?? correctAns;
+
+function getExampleSentence({ kindOfQn, sentence, correctAns }: Question): string | null {
    switch (kindOfQn) {
-      case "meaning":
-         return (
-            <div className="vstack gap-4">
-               <div className="fs-5 d-flex align-items-center">
-                  <strong className="me-2">
-                     {num && `${num}: `}{rootWord}
-                  </strong>
-                  <Badge bg="info" className="fw-normal">{type}</Badge>
-               </div>
-               <div className="border-start border-5 border-dark ps-2">
-                  {def}
-               </div>
-               <div className="p-2 fst-italic bg-secondary bg-opacity-10">
-                  {sentence}
-               </div>
-            </div>
-         );
-      case "spelling":
-         return (
-            <div className="vstack gap-4">
-               <div className="fs-5 d-flex align-items-center">
-                  <strong className="me-2">
-                     {num && `${num}: `}{correctAns}
-                  </strong>
-                  <Badge bg="info" className="fw-normal">{type}</Badge>
-               </div>
-               <div className="border-start border-5 border-dark ps-2">
-                  {def}
-               </div>
-            </div>
-         );
-      case "definition":
-         return (
-            <div className="vstack gap-4">
-               <div className="fs-5 d-flex align-items-center">
-                  <strong className="me-2">
-                     {num && `${num}: `}{correctAns}
-                  </strong>
-                  <Badge bg="info" className="fw-normal">{type}</Badge>
-               </div>
-               <div className="border-start border-5 border-dark ps-2">
-                  {def}
-               </div>
-               <div className="p-2 fst-italic bg-secondary bg-opacity-10">
-                  {sentence}
-               </div>
-            </div>
-         );
-      case "blank":
-         return (
-            <div className="vstack gap-4">
-               <div className="fs-5 d-flex align-items-center">
-                  <strong className="me-2">
-                     {num && `${num}: `}{rootWord}
-                  </strong>
-                  <Badge bg="info" className="fw-normal">{type}</Badge>
-               </div>
-               <div className="border-start border-5 border-dark ps-2">
-                  {def}
-               </div>
-               <div className="p-2 fst-italic bg-secondary bg-opacity-10">
-                  {sentence.replace(/_+/g, correctAns)}
-               </div>
-            </div>
-         );
-      default:
-         throw new Error("Invalid question kind");
+      // the sentence has the misspelled word
+      case QUESTION_KIND.spelling: return null;
+      case QUESTION_KIND.blank: return sentence.replace(BLANK_REGEX, correctAns);
+      default: return sentence;
    }
 }

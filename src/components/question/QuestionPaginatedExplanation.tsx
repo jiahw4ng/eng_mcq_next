@@ -1,61 +1,67 @@
 "use client";
 
-import { Question } from '@/definitions';
-import QuestionExplanation from './QuestionExplanation';
-import Pagination from "react-bootstrap/Pagination";
+import range from "lodash/range";
 import { useState } from "react";
+import Pagination from "react-bootstrap/Pagination";
+import type { Question } from "@/definitions";
+import QuestionExplanation from "./QuestionExplanation";
 
-const itemsPerPg = 10;
+const QNS_PER_PAGE = 10;
+const MAX_PAGE_LINKS = 3;
 
-export default function QuestionPaginatedExplanation({ qnObjArr }: { qnObjArr: Question[] }) {
+export default function QuestionPaginatedExplanation({ questions }: { questions: Question[] }) {
+   const [currPage, setCurrPage] = useState(1);
 
-   const [currPage, setCurrPage] = useState<number>(1);
-   
-   const totalNumOfPages = Math.ceil(qnObjArr.length/itemsPerPg);
-
-   const startingIdxForThisPg = (currPage - 1) * itemsPerPg;
-   const displayedQns = qnObjArr
-      .slice(startingIdxForThisPg, startingIdxForThisPg + itemsPerPg)
-      .map((qn, i) => <QuestionExplanation key={i} qnObj={qn} num={startingIdxForThisPg + i + 1} />);
-   
-   let navigablePgNums: number[] = [];
-   if (totalNumOfPages >= 3) {
-      if (currPage === 1) {
-         navigablePgNums = [1, 2, 3];
-      } else if (currPage === totalNumOfPages) {
-         navigablePgNums = [totalNumOfPages-2, totalNumOfPages-1, totalNumOfPages];
-      } else {
-         navigablePgNums = [currPage-1, currPage, currPage+1]
-      }
-   } else if (totalNumOfPages === 2) {
-      navigablePgNums = [1, 2];
+   if (questions.length === 0) {
+      return <section className="text-center text-secondary">You have no incorrect questions yet</section>;
    }
 
-   if (qnObjArr.length === 0) return <section className="text-center text-secondary">You have no incorrect questions yet</section>
+   const totalNumOfPages = Math.ceil(questions.length / QNS_PER_PAGE);
+   const { firstQnNum, lastQnNum } = getPageBounds(currPage, questions.length);
 
    return (
       <section>
          {totalNumOfPages > 1 &&
             <Pagination size="sm">
                <Pagination.First onClick={() => setCurrPage(1)}/>
-               {navigablePgNums.map(pgNum => 
-                  <Pagination.Item 
-                     key={pgNum}
-                     active={pgNum === currPage}
-                     onClick={() => setCurrPage(pgNum)}
-                     style={{width: "70px", textAlign: "center"}}
-                  >
-                     {
-                        pgNum === totalNumOfPages 
-                           ? pgNum*10-9 + " - " + qnObjArr.length
-                           : pgNum*10-9 + " - " + pgNum*10
-                     }
-                  </Pagination.Item>
-               )}
+               {getLinkedPages(currPage, totalNumOfPages).map(pageNum => {
+                  const page = getPageBounds(pageNum, questions.length);
+
+                  return (
+                     <Pagination.Item
+                        key={pageNum}
+                        active={pageNum === currPage}
+                        onClick={() => setCurrPage(pageNum)}
+                        style={{ width: "70px", textAlign: "center" }}
+                     >
+                        {`${page.firstQnNum} - ${page.lastQnNum}`}
+                     </Pagination.Item>
+                  );
+               })}
                <Pagination.Last onClick={() => setCurrPage(totalNumOfPages)}/>
             </Pagination>
          }
-         <div className="vstack gap-5">{displayedQns}</div>
+         <div className="vstack gap-5">
+            {questions.slice(firstQnNum - 1, lastQnNum).map((question, idx) => (
+               <QuestionExplanation key={idx} question={question} num={firstQnNum + idx}/>
+            ))}
+         </div>
       </section>
-   )
+   );
+}
+
+function getPageBounds(pageNum: number, numQns: number) {
+   return {
+      firstQnNum: (pageNum - 1) * QNS_PER_PAGE + 1,
+      lastQnNum: Math.min(pageNum * QNS_PER_PAGE, numQns),
+   };
+}
+
+// the current page and its neighbours, or the closest pages to them at either end
+function getLinkedPages(currPage: number, totalNumOfPages: number): number[] {
+   const lastPossibleStart = Math.max(totalNumOfPages - MAX_PAGE_LINKS + 1, 1);
+   const firstPage = Math.min(Math.max(currPage - 1, 1), lastPossibleStart);
+   const lastPage = Math.min(firstPage + MAX_PAGE_LINKS - 1, totalNumOfPages);
+
+   return range(firstPage, lastPage + 1);
 }
