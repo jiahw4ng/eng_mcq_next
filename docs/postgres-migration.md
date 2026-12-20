@@ -4,13 +4,13 @@ The database is Postgres on [Neon](https://neon.com), in Singapore.
 
 ## Status (20 Dec 2026)
 - **Done:** all the data was copied to Neon and matched MongoDB exactly, and the MongoDB code has been removed.
-- **Next:** deploy it (below), then the redo feature.
+- **Done:** Smart Redo (the "top 10 to redo" set), at `/profile/smart_redo/[col]`.
+- **Next:** deploy it (below).
 - Answers saved to MongoDB after the copy are not in Neon. The import script is in the git history, in `src/lib/data/migration` (last in commit `227d60a`).
 
 ## What the current data limits
 - MongoDB stores only a total attempt count per category and a list of questions ever answered wrongly. **Past per-question counts can't be recovered.**
 - Each past wrong question starts at 1 attempt, 1 wrong. Real counting starts once the app is deployed with Postgres.
-- The current Redo page never saves answers (it doesn't pass `email`). That must change, or redoing a question would never lower its ranking.
 - `.env.local` points to the live Neon database. Use a local Docker database or a Neon branch for development.
 
 ## Tables
@@ -34,10 +34,10 @@ The schema is in `src/lib/data/postgres/schema.ts`.
    2. Add `DATABASE_URL` in Vercel for Production and Preview. Without it, the build fails.
    3. Merge. Logins stay valid.
    4. Remove `MONGODB_URI` from Vercel and the `.env` files.
-2. **Add the redo feature:** a "Redo top 10" button per category on the profile page, beside the existing Redo.
-3. **Tidy the 71 labels in `type_of_word_tested`**, then limit them to a fixed list.
+2. **Tidy the 71 labels in `type_of_word_tested`**, then limit them to a fixed list.
 
-## How the top 10 is ranked
+## How Smart Redo picks its 10 questions
+It is per category. The query is `findQnNumsToRedo` in `src/lib/data/postgres/store.ts`.
 - Score = `(num_wrong + 1) / (num_attempted + 2)`, for questions answered wrongly at least once.
 - Plain wrong ÷ attempted would put 1 wrong out of 1 (100%) above 9 out of 10 (90%). This gives 67% and 83%, so the repeated mistake comes first.
 - Ties go to the question not seen for longest. If there are fewer than 10, it shows what there is.
