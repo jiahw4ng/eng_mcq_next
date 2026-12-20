@@ -1,0 +1,92 @@
+"use client";
+
+import sumBy from "lodash/sumBy";
+import Link from "next/link";
+import Table from "react-bootstrap/Table";
+import { QN_COL_DATA, QUESTION_COLLECTIONS } from "@/constants/collections";
+import { redoQuestionsPath, wrongQuestionsPath } from "@/constants/routes";
+import type { Collections, UserProfileDocument } from "@/definitions";
+import { toPercent } from "@/lib/utils/numbers";
+
+type CollectionStats = {
+   collection: Collections;
+   numAttempted: number;
+   numWrong: number;
+};
+
+export default function QuestionStats({ qnData }: { qnData: UserProfileDocument["qnData"] }) {
+   const attemptedCollections = getAttemptedCollections(qnData);
+
+   if (attemptedCollections.length === 0) {
+      return <p>You have not attempted any MCQ questions yet!</p>;
+   }
+
+   const totalAttempted = sumBy(attemptedCollections, "numAttempted");
+   const totalCorrect = totalAttempted - sumBy(attemptedCollections, "numWrong");
+
+   return (
+      <Table striped>
+         <thead>
+            <tr>
+               <th>Category</th>
+               <th>No. Correct</th>
+               <th>No. Attempted</th>
+               <th>View Incorrect</th>
+               <th>Redo Incorrect</th>
+            </tr>
+         </thead>
+         <tbody>
+            {attemptedCollections.map(stats => <CollectionRow key={stats.collection} stats={stats}/>)}
+            <tr>
+               <td colSpan={5} className="text-center">
+                  Overall score:&nbsp;
+                  <strong>
+                     {totalCorrect} / {totalAttempted} ({toPercent(totalCorrect, totalAttempted)}%)
+                  </strong>
+               </td>
+            </tr>
+         </tbody>
+      </Table>
+   );
+}
+
+function getAttemptedCollections(qnData: UserProfileDocument["qnData"]): CollectionStats[] {
+   return QUESTION_COLLECTIONS
+      .map(collection => ({
+         collection,
+         numAttempted: qnData[collection].numQnsAttempted,
+         numWrong: qnData[collection].wrongQnNums.length,
+      }))
+      .filter(({ numAttempted }) => numAttempted > 0);
+}
+
+function CollectionRow({ stats: { collection, numAttempted, numWrong } }: { stats: CollectionStats }) {
+   return (
+      <tr>
+         <td>{QN_COL_DATA[collection].categoryName}</td>
+         <td className="text-center">{numAttempted - numWrong}</td>
+         <td className="text-center">{numAttempted}</td>
+         {numWrong > 0
+            ? <WrongQuestionLinks collection={collection}/>
+            : <td colSpan={2} className="text-muted text-center fst-italic">No incorrect questions</td>
+         }
+      </tr>
+   );
+}
+
+function WrongQuestionLinks({ collection }: { collection: Collections }) {
+   return (
+      <>
+         <td className="text-center">
+            <Link href={wrongQuestionsPath(collection)} className="fw-bold btn btn-primary btn-sm px-3">
+               View
+            </Link>
+         </td>
+         <td className="text-center">
+            <Link href={redoQuestionsPath(collection)} className="fw-bold btn btn-secondary btn-sm px-3">
+               Redo
+            </Link>
+         </td>
+      </>
+   );
+}

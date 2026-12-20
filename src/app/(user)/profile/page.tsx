@@ -1,29 +1,17 @@
-import Row from "react-bootstrap/Row";
-import { Suspense } from "react";
-import ProfileTable from "@/components/ProfileTable";
-import Skeleton from "react-loading-skeleton";
+import Container from "react-bootstrap/Container";
+import PageHeading from "@/components/common/PageHeading";
+import Profile from "@/components/profile/Profile";
 import { checkAuthForRoute } from "@/lib/auth/checkAuthForRoute";
-import { UserProfileDocument } from "@/definitions";
-import Container from "react-bootstrap/esm/Container";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
-export default async function Page() {
-
+export default async function ProfilePage() {
    const user = await checkAuthForRoute();
-   
+
    return (
       <Container>
-         <Row className="my-3">
-            <h5 className="text-center m-0">Your Profile</h5>
-         </Row>
-         <Suspense fallback={<Skeleton height={40}/>}>
-            <Stats user={user} />
-         </Suspense>
+         <PageHeading>Your Profile</PageHeading>
+         <Profile user={user}/>
       </Container>
    );
-}
-
-async function Stats({ user }: { user: UserProfileDocument }) {
-   return <ProfileTable user={user}/>; 
 }
